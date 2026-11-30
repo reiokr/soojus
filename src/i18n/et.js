@@ -456,7 +456,7 @@ export default {
     title: 'Vigade analüüs', loading: 'Laadin vigade analüüsi', period: 'Ajavahemik', d30: '30 päeva', d90: '90 päeva', d365: '365 päeva',
     summary: 'Kokkuvõte', none: 'Valitud ajavahemikus ei ole pumba vigu.',
     total: 'Kokku {total} viga · viimane {time}', barTitle: '{day}: {n} viga',
-    contextTitle: 'Vea {code} kontekst', contextMeta: 'keskmine 35–5 min enne viga vs. tavaline töö',
+    contextTitle: 'Vea kontekst', contextMeta: 'keskmine 35–5 min enne viga vs. tavaline töö',
     colParam: 'Parameeter', colError: 'Vea ajal', colBase: 'Tavaline töö', colDelta: 'Vahe',
     note: 'Põhineb {count} veal, mille kohta oli enne viga piisavalt mõõtmisi.',
     errorsTitle: 'Vigade loend', errorsMeta: '{count} kirjet · kontekst enne viga',

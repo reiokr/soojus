@@ -57,6 +57,15 @@ Mõlema liidese ülariba hammasratta nupp (**Üldseaded**) avab väikese menüü
 - **Värskendus:** *30 s*, *1 min*, *5 min* või *Käsitsi* – kui sageli rakendus ise andmeid küsib (vaikimisi 1 min). *Käsitsi* korral uuendab andmeid ainult **Värskenda** nupp. Kui pumba kohalik liides on ühendatud, käivad otseandmed automaatrežiimis siiski 10 sekundi järel.
 - **Muusikamängija:** kui lüliti välja võtta, kaob muusikanupp Elava kodu lehelt (ja Kodu lehe sisse ehitatud vaatest) ning pooleli olev muusika peatub. Uuesti sisse lülitades tuleb nupp tagasi ja muusika algab algusest.
 
+### Kokkuklapitavad kaardid
+
+Osa kaarte saab pealkirja klõpsates kokku klappida, et leht oleks lühem. Avatud/suletud seis jääb brauserisse meelde (`localStorage` võti `soojus.panes`) ja säilib ka pärast lehe uuestilaadimist. Kaardid on lapitavad mõlemas liideses:
+
+- **Tarbevesi:** *Legionella programm*, *Seadistused* ja *Tarbevee tsüklid*.
+- **Energia:** kõik kaardid peale *Kokkuvõtte* – *Selle kuu prognoos*, *Kogu mõõtepunkt*, *Pakettide võrdlus*, *Päevane energia* ja *Päevade kaupa*.
+- **Vigade analüüs:** *Raport tehnikule*, *Vigade loend* ja *Vea kontekst* (kokkuvõte jääb alati avatuks).
+- **Seaded ja ühendus:** kõik kaardid – *Üldseaded*, *Keel*, *Muusika*, *Nutikad teavitused*, *Varukoopia ja taastamine*, *Asukoht ja ilm*, *Soojuspumba kohtvõrguliides*, *myUplinki ühendus*, *Ühendamise juhend*, *Kohalik andmelogi* ja *Muudatuste ajalugu*. *Üldseaded* ja *Keel* on esimesed; muusika, teavitused, varukoopia ning asukoht ja ilm tulevad nende järel.
+
 ### Elav kodu
 
 Uue liidese menüüs *Veel → Elav kodu* (aadress `?page=live`) on atmosfääriline animeeritud vaade, mida joonistab canvas ilma lisateegita (`src/next/live/`). Sama vaade on lühemalt ka Kodu lehe sees (nupp *Demo ja ilmaprognoos* viib täisvaatesse).

@@ -6,6 +6,7 @@ import { t, getLocale } from '../i18n/index.js';
 import { DEFAULT_TARIFF, parseTariff, dayCost, totalCost, monthlyCost, effectiveRates, splitElectric, nightHours } from './tariff.js';
 import { spotMap, variableCost, exchangeCost, periodSplit, networkRates, packageCosts } from './prices.js';
 import { forecastMonth } from './forecast.js';
+import { Pane } from '../collapse.jsx';
 
 const TARIFF_KEY = 'soojus.energy.tariff';
 const LEGACY_PRICE_KEY = 'soojus.energy.price';
@@ -372,8 +373,7 @@ export default function EnergyPage({ ctx }) {
       </> : <p className="nx-muted">{t('energy.empty')}</p>}
     </section>
 
-    <section className="nx-panel en-forecast">
-      <div className="nx-panel-head"><h2>{t('energy.forecastTitle')}</h2><span className="nx-muted">{forecastMonthLabel}</span></div>
+    <Pane id="energy.forecast" title={t('energy.forecastTitle')} extra={<span className="nx-muted">{forecastMonthLabel}</span>} level={2} className="nx-panel en-forecast" defaultOpen>
       {forecastError && !forecastHistory && <p className="nx-warn"><AlertCircle size={15}/>{t('energy.forecastError', { error: forecastError })}</p>}
       {!forecastHistory && !forecastError && <div className="nx-skeleton" aria-label={t('energy.forecastLoading')}><i/></div>}
       {forecast?.available ? <>
@@ -395,10 +395,9 @@ export default function EnergyPage({ ctx }) {
         {forecast.fixedCost > 0 && <p className="en-note">{t('energy.forecastFixed', { value: number(forecast.fixedCost, 2) })}</p>}
         <p className="en-note">{t('energy.forecastCaveat')}</p>
       </> : forecast && !forecast.available ? <p className="nx-muted">{t(forecast.reason === 'noElectric' ? 'energy.forecastNoElectric' : 'energy.forecastNoHistory')}</p> : null}
-    </section>
+    </Pane>
 
-    {data && <section className="nx-panel">
-      <div className="nx-panel-head"><h2>{t('meter.title')}</h2><span className="nx-muted">{t('meter.hint')}</span></div>
+    {data && <Pane id="energy.meter" title={t('meter.title')} extra={<span className="nx-muted">{t('meter.hint')}</span>} level={2} className="nx-panel" defaultOpen>
       <div className="en-meter-inputs">
         <label className="en-price"><span>{t('meter.month')}</span><select value={meter.month} onChange={e => selectMeterMonth(e.target.value)} aria-label={t('meter.month')}>{meterMonthOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
         <label className="en-price"><span>{t('meter.total')}</span><input type="number" min="0" step="0.1" value={meterValues.total ?? ''} onChange={e => updateMeter({ total: e.target.value })} aria-label={t('meter.total')}/></label>
@@ -419,10 +418,9 @@ export default function EnergyPage({ ctx }) {
         {meterWholeFixed > 0 && <p className="en-meter-bill">{t('energy.includesFixed', { value: number(meterWholeFixed, 2) })}</p>}
         {meterBillDiff != null && <p className="en-meter-bill">{t('meter.billLine', { bill: number(meterBill, 2), computed: number(meterWholeCost, 2), diff: `${meterBillDiff > 0 ? '+' : ''}${number(meterBillDiff, 2)}` })}</p>}
       </>}
-    </section>}
+    </Pane>}
 
-    {hasData && <section className="nx-panel">
-      <div className="nx-panel-head"><h2>{t('compare.title')}</h2><span className="nx-muted">{t('compare.subtitle')}</span></div>
+    {hasData && <Pane id="energy.compare" title={t('compare.title')} extra={<span className="nx-muted">{t('compare.subtitle')}</span>} level={2} className="nx-panel" defaultOpen>
       {detailCompare && <p className="en-compare-basis muted">{t('compare.energyOnly')}</p>}
       <div className="en-compare-inputs">
         <label className="en-price"><span>{t(detailCompare ? 'compare.fixedEnergy' : 'compare.fixedPrice')}</span><input type="number" min="0" step="0.01" value={compare.auto ? (detailCompare ? priceInput(autoEnergy) : tariff.type === 'single' ? tariff.price : compare.fixed) : compare.fixed} onChange={e => updateCompare({ fixed: e.target.value })} aria-label={t(detailCompare ? 'compare.fixedEnergy' : 'compare.fixedPrice')}/></label>
@@ -450,10 +448,9 @@ export default function EnergyPage({ ctx }) {
         </table>
       </div>
       <p className="en-note">{t(detailCompare ? 'compare.noteDetail' : 'compare.note')}</p>
-    </section>}
+    </Pane>}
 
-    {hasData && <section className="nx-panel">
-      <div className="nx-panel-head"><h2>{t('energy.chartTitle')}</h2><span className="nx-muted">{data.source === 'lux' ? t('energy.sourceLux') : t('energy.sourceUplink')}</span></div>
+    {hasData && <Pane id="energy.chart" title={t('energy.chartTitle')} extra={<span className="nx-muted">{data.source === 'lux' ? t('energy.sourceLux') : t('energy.sourceUplink')}</span>} level={2} className="nx-panel" defaultOpen>
       <div className="en-chart">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartDays} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -469,10 +466,9 @@ export default function EnergyPage({ ctx }) {
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-    </section>}
+    </Pane>}
 
-    {hasData && <section className="nx-panel">
-      <div className="nx-panel-head"><h2>{t('energy.tableTitle')}</h2><span className="nx-muted">{t('energy.total')}: {number(totals.heatKwh, 1)} {t('energy.kwh')}{electricKnown ? ` · ${number(totals.electricKwh, 1)} ${t('energy.kwh')} · COP ${number(totals.cop, 2)}${cost != null ? ` · ${number(cost, 2)} €` : ''}` : ''}</span></div>
+    {hasData && <Pane id="energy.table" title={t('energy.tableTitle')} extra={<span className="nx-muted">{t('energy.total')}: {number(totals.heatKwh, 1)} {t('energy.kwh')}{electricKnown ? ` · ${number(totals.electricKwh, 1)} ${t('energy.kwh')} · COP ${number(totals.cop, 2)}${cost != null ? ` · ${number(cost, 2)} €` : ''}` : ''}</span>} level={2} className="nx-panel" defaultOpen>
       <div className="en-table-wrap">
         <table className="en-table">
           <thead><tr><th>{t('energy.tableDay')}</th><th>{t('energy.tableHeat')}</th>{splitMode ? <><th>{t('energy.tableDayKwh')}</th><th>{t('energy.tableNightKwh')}</th></> : <th>{t('energy.tableElectric')}</th>}<th>{t('energy.tableCop')}</th><th>{t('energy.tableCost')}</th><th>{t('energy.tableHours')}</th><th>{t('energy.tableOutdoor', { unit: tempUnit() })}</th></tr></thead>
@@ -491,6 +487,6 @@ export default function EnergyPage({ ctx }) {
         </table>
       </div>
       <p className="en-note">{t('energy.note')}{detail ? ` ${t('energy.detailNote')}` : ''} {t('energy.ventNote')}</p>
-    </section>}
+    </Pane>}
   </>;
 }

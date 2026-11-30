@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Download, LoaderCircle, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { api, date, number } from './lib.js';
 import { t } from './i18n/index.js';
+import { Pane } from './collapse.jsx';
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const hourLabel = hour => `${String(hour).padStart(2, '0')}:00`;
@@ -27,7 +28,7 @@ export default function BackupSettings({ notify }) {
   };
   useEffect(() => { load(); }, []);
 
-  if (!data || !form) return <section className="panel backup-panel"><div className="panel-title"><div><h3>{t('backup.title')}</h3></div></div><p className="muted">{error || t('backup.loading')}</p></section>;
+  if (!data || !form) return <Pane id="settings.backup" title={t('backup.title')} subtitle={t('backup.hint')} className="backup-panel" defaultOpen><p className="muted">{error || t('backup.loading')}</p></Pane>;
 
   const update = patch => setForm(previous => ({ ...previous, ...patch }));
 
@@ -104,8 +105,7 @@ export default function BackupSettings({ notify }) {
   }
 
   const blocked = Boolean(busy);
-  return <section className="panel backup-panel">
-    <div className="panel-title"><div><h3>{t('backup.title')}</h3><p>{t('backup.hint')}</p></div></div>
+  return <Pane id="settings.backup" title={t('backup.title')} subtitle={t('backup.hint')} className="backup-panel" defaultOpen>
     <div className="backup-head">
       <button type="button" className="button primary" onClick={createBackup} disabled={blocked}>{busy === 'create' ? <><LoaderCircle size={16} className="spin"/>{t('backup.creating')}</> : <><Download size={16}/>{t('backup.create')}</>}</button>
       <button type="button" className="button" onClick={() => fileRef.current?.click()} disabled={blocked}>{t('backup.chooseFile')}</button>
@@ -142,5 +142,5 @@ export default function BackupSettings({ notify }) {
       </li>)}
     </ul> : <p className="muted">{t('backup.empty')}</p>}
     <p className="muted notify-hint">{t('backup.note')}</p>
-  </section>;
+  </Pane>;
 }

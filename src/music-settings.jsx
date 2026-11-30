@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FolderOpen, Music, Trash2, Upload } from 'lucide-react';
 import { api, number } from './lib.js';
 import { t } from './i18n/index.js';
-import { PanelTitle } from './ui.jsx';
+import { Pane } from './collapse.jsx';
 import { titleFromFile } from './next/live/ambience.js';
 
 const ACCEPT = 'audio/*,.mp3,.ogg,.oga,.opus,.m4a,.aac,.wav,.flac,.webm';
@@ -63,8 +63,7 @@ export default function MusicLibrary({ notify }) {
   const pick = event => { upload(event.target.files); event.target.value = ''; };
   const used = files.reduce((sum, file) => sum + file.size, 0);
 
-  return <section className="panel music-panel">
-    <PanelTitle title={t('music.title')} subtitle={t('music.hint')}/>
+  return <Pane id="settings.music" title={t('music.title')} subtitle={t('music.hint')} className="music-panel" defaultOpen>
     <div className="button-row">
       <label className={`button primary${busy ? ' is-disabled' : ''}`}>
         <Upload size={16}/>{t('music.uploadFiles')}
@@ -81,5 +80,5 @@ export default function MusicLibrary({ notify }) {
     {files.length > 0 ? <ul className="music-list">{files.map(file => <li key={file.name}><span className="music-icon"><Music size={16}/></span><span><b>{titleFromFile(file.name)}</b><small>{file.name} · {number(file.size / MB, 1)} MB</small></span><button type="button" className="icon-button" disabled={busy} aria-label={t('music.deleteAria', { name: file.name })} onClick={() => remove(file)}><Trash2 size={16}/></button></li>)}</ul> : <p className="muted">{t('music.empty')}</p>}
     {limits.totalBytes ? <p className="muted">{t('music.limit', { used: number(used / MB, 1), total: number(limits.totalBytes / MB, 0) })}</p> : null}
     <p className="muted">{t('music.typeHint')}</p>
-  </section>;
+  </Pane>;
 }

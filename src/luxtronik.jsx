@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Link2, LoaderCircle, Thermometer, Trash2 } from 'lucide-react';
 import { api, time, date } from './lib.js';
 import { t } from './i18n/index.js';
+import { Pane } from './collapse.jsx';
 
 export function useLuxtronik(tick) {
   const [view, setView] = useState(null), [error, setError] = useState(null);
@@ -26,15 +27,8 @@ export function LuxtronikPanel({ lux, notify }) {
     try { lux.setView(await api('/luxtronik', { method: 'DELETE', body: '{}' })); } catch (err) { setError(err.message); }
   }
   const temps = view.data?.temperatures;
-  return <section className="panel luxtronik-panel">
-    <div className="location-head">
-      <span className="location-icon"><Thermometer size={22}/></span>
-      <div>
-        <h3>{t('lux.title')}</h3>
-        <p>{view.configured ? <>{t('lux.connected', { host: view.host })}{view.time && t('lux.lastRead', { time: time(view.time) })}</> : t('lux.notConnected')}</p>
-        <small>{view.primary ? t('lux.primary', { mapped: view.mapped, power: view.powerSource ? t('lux.powerDirect') : t('lux.powerFallback') }) : view.mismatch ? t('lux.mismatch') : view.configured ? t('lux.waiting') : ''} {t('lux.tail')}</small>
-      </div>
-    </div>
+  return <Pane id="settings.luxtronik" title={t('lux.title')} subtitle={view.configured ? <>{t('lux.connected', { host: view.host })}{view.time && t('lux.lastRead', { time: time(view.time) })}</> : t('lux.notConnected')} icon={<Thermometer size={18}/>} className="luxtronik-panel" defaultOpen>
+    <p className="muted loc-hint">{view.primary ? t('lux.primary', { mapped: view.mapped, power: view.powerSource ? t('lux.powerDirect') : t('lux.powerFallback') }) : view.mismatch ? t('lux.mismatch') : view.configured ? t('lux.waiting') : ''} {t('lux.tail')}</p>
     {view.configured && !temps && view.error && <p className="inline-error" role="alert">{view.error}</p>}
     <form className="location-search" onSubmit={connect}>
       <label className="search-input"><Link2 size={17}/><input value={host} onChange={e => setHost(e.target.value)} placeholder={t('lux.placeholder')} aria-label={t('lux.aria')} inputMode="decimal" autoComplete="off"/></label>
@@ -47,5 +41,5 @@ export function LuxtronikPanel({ lux, notify }) {
     </div>}
     {view.configured && <div className="location-actions"><button type="button" className="text-button" onClick={remove}><Trash2 size={13}/> {t('lux.disconnect')}</button></div>}
     {error && <p className="inline-error" role="alert">{error}</p>}
-  </section>;
+  </Pane>;
 }

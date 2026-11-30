@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Activity, AlertCircle, AlertTriangle, ArrowRight, BarChart3, Bell, CheckCircle2, ChevronDown, Clock3, Droplets, Gauge, History, Info, Link2, MoreHorizontal, Monitor, Pencil, RefreshCw, Settings2, SlidersHorizontal, Thermometer, LayoutDashboard, Waves, Flame, Timer, Repeat2, ArrowUpDown, Fan, Sparkles, ChartLine, XCircle } from 'lucide-react';
+import { Activity, AlertCircle, AlertTriangle, ArrowRight, BarChart3, Bell, CheckCircle2, Clock3, Droplets, Gauge, History, Info, Link2, MoreHorizontal, Monitor, Pencil, RefreshCw, Settings2, SlidersHorizontal, Thermometer, LayoutDashboard, Waves, Flame, Timer, Repeat2, ArrowUpDown, Fan, Sparkles, ChartLine, XCircle } from 'lucide-react';
 import { api, number, tempStep, tempText, tempUnit, tempValue, time, enumText, timeTicks } from '../lib.js';
 import { t, getLocale } from '../i18n/index.js';
 import HousePlan from './HousePlan.jsx';
@@ -12,6 +12,7 @@ import DevicePage from '../device.jsx';
 import SettingsPage from '../settings.jsx';
 import { VentilationPage } from '../ventilation.jsx';
 import { Empty, Button } from '../ui.jsx';
+import { Pane } from '../collapse.jsx';
 import GeneralSettings from '../general-settings.jsx';
 import DhwCycles from './dhw-cycles.jsx';
 const EnergyPage = lazy(() => import('./energy.jsx'));
@@ -232,8 +233,7 @@ function ErrorAnalysis({ ctx }) {
         <div className="an-axis"><span>{series[0]?.day}</span><span>{series.at(-1)?.day}</span></div>
       </>}
     </section>
-    {cmp && <section className="nx-panel">
-      <div className="nx-panel-head"><h2>{t('an.contextTitle', { code: cmp.code })}</h2><span className="nx-muted">{t('an.contextMeta')}</span></div>
+    {cmp && <Pane id="analysis.context" title={t('an.contextTitle')} extra={<span className="nx-muted">{t('an.contextMeta')}</span>} level={2} className="nx-panel" defaultOpen>
       <div className="an-scroll">
       <table className="an-table an-compare">
         <thead><tr><th>{t('an.colParam')}</th><th>{t('an.colError')}</th><th>{t('an.colBase')}</th><th>{t('an.colDelta')}</th></tr></thead>
@@ -245,9 +245,8 @@ function ErrorAnalysis({ ctx }) {
       </table>
       </div>
       <p className="an-note">{t('an.note', { count: cmpN })}</p>
-    </section>}
-    <section className="nx-panel">
-      <div className="nx-panel-head"><h2>{t('an.errorsTitle')}</h2><span className="nx-muted">{t('an.errorsMeta', { count: data.errors.length })}</span></div>
+    </Pane>}
+    <Pane id="analysis.errors" title={t('an.errorsTitle')} extra={<span className="nx-muted">{t('an.errorsMeta', { count: data.errors.length })}</span>} level={2} className="nx-panel" defaultOpen>
       <div className="an-scroll">
         <table className="an-table">
           <thead><tr><th>{t('an.colTime')}</th><th>{t('an.colCode')}</th><th>{t('an.colMode')}</th><th>{t('an.colBrine')}</th><th>{t('an.colSpread')}</th><th>{t('an.colSuction')}</th><th>{t('an.colLow')}</th><th>{t('an.colHigh')}</th><th>{t('an.colPower')}</th><th>{t('an.colOutdoor')}</th></tr></thead>
@@ -263,9 +262,8 @@ function ErrorAnalysis({ ctx }) {
           </tr>)}</tbody>
         </table>
       </div>
-    </section>
-    <section className="nx-panel">
-      <div className="nx-panel-head"><h2>{t('an.reportTitle')}</h2><span className="nx-muted">{t('an.reportMeta')}</span></div>
+    </Pane>
+    <Pane id="analysis.report" title={t('an.reportTitle')} extra={<span className="nx-muted">{t('an.reportMeta')}</span>} level={2} className="nx-panel" defaultOpen>
       <div className="an-paper" dangerouslySetInnerHTML={{ __html: reportHtml }}/>
       <label className="an-notes-field"><span>{t('an.notesLabel')}</span><textarea className="an-notes" value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder={t('an.notesPlaceholder')}/></label>
       <div className="an-actions">
@@ -274,7 +272,7 @@ function ErrorAnalysis({ ctx }) {
         <button type="button" className="nx-edit" onClick={printReport}>{t('an.print')}</button>
         <button type="button" className="nx-edit" onClick={emailReport}>{t('an.email')}</button>
       </div>
-    </section>
+    </Pane>
   </>;
 }
 
@@ -380,8 +378,6 @@ function Control({ ctx, water }) {
   const { points, zones, online, setEditing, categories, mode, errors, m } = ctx;
   // Legionella programmi seis: kui kuumutus parasjagu käib, näitame seda ka "Näidud" kaartidel.
   const [leg, setLeg] = useState(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsBodyId = water ? 'nx-water-settings' : 'nx-heat-settings';
   useEffect(() => {
     if (!water) return undefined;
     let live = true;
@@ -435,12 +431,7 @@ function Control({ ctx, water }) {
     </div>
     <Trend ctx={ctx} initial={water ? 'water' : 'heat'}/>
     {water && <LegionellaPanel notify={ctx.notify}/>}
-    <section className={`nx-panel nx-settings-panel nx-collapse-panel ${settingsOpen ? 'open' : ''}`}>
-      <button type="button" className="nx-collapse-toggle" aria-expanded={settingsOpen} aria-controls={settingsBodyId} onClick={() => setSettingsOpen(!settingsOpen)}>
-        <span><b>{t('control.settings')}</b><small>{settingsOpen ? t('control.settingsOpenHint') : t('control.settingsClosedHint')}</small></span>
-        <ChevronDown size={20}/>
-      </button>
-      {settingsOpen && <div className="nx-collapse-body" id={settingsBodyId}>
+    <Pane id={`${water ? 'water' : 'heat'}.settings`} title={t('control.settings')} subtitle={open => open ? t('control.settingsOpenHint') : t('control.settingsClosedHint')} level={2} className="nx-panel nx-settings-panel">
         <ul className="nx-rows">
           {writable.map(p => <li key={p.parameterId}><div><b>{p.label}</b><small>{hintText(p)}</small></div><strong>{valueText(p)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'point', point: p })} aria-label={t('control.editAria', { label: p.label })}><Pencil size={15}/>{t('control.edit')}</button></li>)}
           {!water && categories['sh-smartMode'] && <li><div><b>{t('control.homeMode')}</b><small>{t('control.homeModeHint')}</small></div><strong>{enumText(mode)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'mode', mode })} aria-label={t('control.editHomeAria')}><Pencil size={15}/>{t('control.edit')}</button></li>}
@@ -448,8 +439,7 @@ function Control({ ctx, water }) {
         </ul>
         {!writable.length && !waterZones.length && <p className="nx-muted">{t('control.noSettings')}</p>}
         {water && errors.zones && <p className="nx-warn"><AlertCircle size={15}/>{t('control.zonesError', { error: errors.zones })}</p>}
-      </div>}
-    </section>
+    </Pane>
     {water && <DhwCycles ctx={ctx}/>}
   </>;
 }
@@ -464,7 +454,7 @@ const lgWhen = iso => { const d = new Date(iso); return Number.isFinite(d.getTim
 const lgPick = c => ({ enabled: c.enabled, weeks: c.weeks, weekday: c.weekday, time: c.time, target: c.target, durationMin: c.durationMin });
 
 function LegionellaPanel({ notify }) {
-  const [cfg, setCfg] = useState(null), [draft, setDraft] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(null), [open, setOpen] = useState(false);
+  const [cfg, setCfg] = useState(null), [draft, setDraft] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(null);
   const dirtyRef = useRef(false);
   const apply = c => { dirtyRef.current = false; setCfg(c); setDraft(lgPick(c)); };
   // Värskendame seisu minutiga (kas programm parasjagu töötab), aga ei kirjuta üle pooleli olevat muudatust.
@@ -496,12 +486,7 @@ function LegionellaPanel({ notify }) {
   };
   const running = cfg.running;
   const status = running ? t('legionella.running', { time: lgWhen(running.endsAt) }) : cfg.enabled && cfg.nextRun ? t('legionella.next', { time: lgWhen(cfg.nextRun) }) : t('legionella.currentlyOff');
-  return <section className={`nx-panel nx-legionella nx-collapse-panel ${open ? 'open' : ''}`}>
-    <button type="button" className="nx-collapse-toggle" aria-expanded={open} aria-controls="nx-legionella-body" onClick={() => setOpen(!open)}>
-      <span><b>{t('legionella.title')}</b><small>{open ? t('legionella.hint') : status}</small></span>
-      <ChevronDown size={20}/>
-    </button>
-    {open && <div className="nx-collapse-body" id="nx-legionella-body">
+  return <Pane id="water.legionella" title={t('legionella.title')} subtitle={open => open ? t('legionella.hint') : status} level={2} className="nx-panel nx-legionella">
     <div className="lg-row">
       <div className="segmented" role="group" aria-label={t('legionella.interval')}>
         <button type="button" className={!draft.enabled ? 'selected' : ''} aria-pressed={!draft.enabled} onClick={() => set({ enabled: false })}>{t('legionella.off')}</button>
@@ -517,8 +502,7 @@ function LegionellaPanel({ notify }) {
     <p className="lg-status"><b>{status}</b>{cfg.lastRun && <> · {t('legionella.last', { time: lgWhen(cfg.lastRun) })}{cfg.lastMaxTemp != null ? t('legionella.max', { value: number(tempValue(cfg.lastMaxTemp), 1), unit: tempUnit() }) : ''}</>}{running?.maxTemp != null && t('legionella.now', { value: number(tempValue(running.maxTemp), 1), unit: tempUnit() })}</p>
     {cfg.lastError && <p className="nx-warn"><AlertCircle size={15}/>{t('legionella.failed', { error: cfg.lastError })}</p>}
     {error && <p className="nx-warn"><AlertCircle size={15}/>{error}</p>}
-    </div>}
-  </section>;
+  </Pane>;
 }
 
 export default function NextUI({ ctx }) {

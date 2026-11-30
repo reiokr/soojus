@@ -456,7 +456,7 @@ export default {
     title: 'Error analysis', loading: 'Loading error analysis', period: 'Period', d30: '30 days', d90: '90 days', d365: '365 days',
     summary: 'Summary', none: 'No pump errors in the selected period.',
     total: 'Total {total} errors · last {time}', barTitle: '{day}: {n} errors',
-    contextTitle: 'Error {code} context', contextMeta: 'average 35–5 min before the error vs. normal operation',
+    contextTitle: 'Error context', contextMeta: 'average 35–5 min before the error vs. normal operation',
     colParam: 'Parameter', colError: 'During error', colBase: 'Normal operation', colDelta: 'Difference',
     note: 'Based on {count} errors with enough measurements before the error.',
     errorsTitle: 'Error list', errorsMeta: '{count} entries · context before the error',

@@ -71,6 +71,26 @@ test('push API issues a VAPID key and stores subscriptions', async ({ request })
   expect((await unsubscribe.json()).count).toBe(key.count);
 });
 
+test('settings cards collapse and remember the state', async ({ page }) => {
+  await page.goto('/?ui=next&page=settings');
+  const headings = page.locator('.pane-heading b');
+  await expect(headings.nth(0)).toHaveText('Üldseaded');
+  await expect(headings.nth(1)).toHaveText('Keel');
+
+  const music = page.locator('.pane').filter({ has: page.locator('.pane-heading b', { hasText: /^Muusika$/ }) });
+  await expect(music.locator('.button-row').first()).toBeVisible();
+  await music.locator('.pane-toggle').click();
+  await expect(music.locator('.button-row')).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('soojus.panes') || '{}')['settings.music'])).toBe(false);
+
+  // Suletud kaart jääb suletuks ka pärast lehe uuestilaadimist.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /^Muusika/ })).toBeVisible();
+  await expect(music.locator('.button-row')).toHaveCount(0);
+  await music.locator('.pane-toggle').click();
+  await expect(music.locator('.button-row').first()).toBeVisible();
+});
+
 test('backup panel renders in both interfaces', async ({ page }) => {
   await page.goto('/?ui=classic&page=settings');
   await expect(page.getByRole('heading', { name: 'Varukoopia ja taastamine' })).toBeVisible();

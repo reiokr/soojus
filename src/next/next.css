@@ -3292,6 +3292,7 @@ html[data-ui="next"] .nx-liide .segmented {
 
 /* Tarbevee tsüklid */
 .dhw-cycles .en-note { margin-top: 0; }
+.dhw-period { display: flex; margin: 2px 0 10px; }
 .dhw-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 4px; font-size: 12px; color: var(--muted); }
 .dhw-summary > span { display: inline-flex; align-items: center; gap: 5px; }
 .dhw-cycle-list { list-style: none; margin: 6px 0 0; padding: 0; }

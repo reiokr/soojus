@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, time } from './lib.js';
 import { t } from './i18n/index.js';
+import { Pane } from './collapse.jsx';
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const hourLabel = hour => `${String(hour).padStart(2, '0')}:00`;
@@ -51,8 +52,9 @@ export default function NotificationSettings({ notify }) {
   };
   useEffect(() => { if (form?.provider === 'kdeconnect') loadDevices(); }, [form?.provider]);
 
-  if (error) return <section className="panel"><div className="panel-title"><div><h3>{t('notify.title')}</h3></div></div><p className="inline-error" role="alert">{error}</p></section>;
-  if (!form) return <section className="panel"><div className="panel-title"><div><h3>{t('notify.title')}</h3></div></div><p className="muted">{t('notify.loading')}</p></section>;
+  const pane = children => <Pane id="settings.notifications" title={t('notify.title')} subtitle={t('notify.hint')} className="notify-panel" defaultOpen>{children}</Pane>;
+  if (error) return pane(<p className="inline-error" role="alert">{error}</p>);
+  if (!form) return pane(<p className="muted">{t('notify.loading')}</p>);
 
   const update = patch => setForm(previous => ({ ...previous, ...patch, rules: { ...previous.rules, ...(patch.rules || {}) } }));
   const setRule = (key, value) => update({ rules: { [key]: value } });
@@ -124,9 +126,7 @@ export default function NotificationSettings({ notify }) {
     } catch (e) { setError(e.message); } finally { setPushBusy(false); }
   }
 
-  return <section className="panel notify-panel">
-    <div className="panel-title"><div><h3>{t('notify.title')}</h3><p>{t('notify.hint')}</p></div></div>
-    <form onSubmit={save}>
+  return pane(<form onSubmit={save}>
       <div className="notify-grid">
         <label className="field"><span>{t('notify.phone')}</span><input type="tel" value={form.phone} onChange={e => update({ phone: e.target.value })} placeholder="+372 5555 1234" autoComplete="tel"/></label>
         <label className="field"><span>{t('notify.provider')}</span><select value={form.provider} onChange={e => update({ provider: e.target.value })}>
@@ -224,6 +224,5 @@ export default function NotificationSettings({ notify }) {
       {log.sent?.length ? <ul className="notify-log">
         {log.sent.slice(0, 6).map((entry, index) => <li key={`${entry.time}-${index}`}><time dateTime={entry.time}>{time(entry.time)}</time><span className={entry.ok ? 'notify-ok' : 'notify-fail'}>{entry.text}</span>{entry.ok ? <b>{t('notify.sent')}</b> : <b>{t('notify.failed')}: {entry.error}</b>}</li>)}
       </ul> : <p className="muted">{t('notify.noLog')}</p>}
-    </form>
-  </section>;
+    </form>);
 }

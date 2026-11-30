@@ -3,6 +3,7 @@ import { AlertCircle, Clock3 } from 'lucide-react';
 import { api, date, number, tempValue } from '../lib.js';
 import { formatDuration } from './logic.js';
 import { t } from '../i18n/index.js';
+import { Pane } from '../collapse.jsx';
 
 const PERIODS = [[1, 'dhw.d1'], [7, 'dhw.d7'], [30, 'dhw.d30']];
 
@@ -28,13 +29,19 @@ export default function DhwCycles({ ctx }) {
     {PERIODS.map(([value, key]) => <button key={value} type="button" className={days === value ? 'selected' : ''} aria-pressed={days === value} onClick={() => setDays(value)}>{t(key)}</button>)}
   </div>;
 
-  if (error) return <section className="nx-panel dhw-cycles"><div className="nx-panel-head"><h2>{t('dhw.title')}</h2>{period}</div><p className="nx-warn"><AlertCircle size={15}/>{t('dhw.error', { error })}</p></section>;
-  if (!data) return <section className="nx-panel dhw-cycles"><div className="nx-panel-head"><h2>{t('dhw.title')}</h2>{period}</div><div className="nx-skeleton" aria-label={t('dhw.loading')}><i/></div></section>;
+  const summary = data?.summary || null;
+  const subtitle = summary
+    ? t('dhw.summary', { count: summary.count, reached: summary.reached, ongoing: summary.ongoing })
+    : error ? t('dhw.error', { error }) : t('dhw.hint');
+  // Kaart on vaikimisi avatud; suletud seisu peetakse brauseris meeles nagu teistelgi kaartidel.
+  const pane = children => <Pane id="water.cycles" title={t('dhw.title')} subtitle={subtitle} level={2} className="nx-panel dhw-cycles" defaultOpen>{children}</Pane>;
 
-  const summary = data.summary || { count: 0, reached: 0, ongoing: 0 };
+  if (error) return pane(<><div className="dhw-period">{period}</div><p className="nx-warn"><AlertCircle size={15}/>{t('dhw.error', { error })}</p></>);
+  if (!data) return pane(<><div className="dhw-period">{period}</div><div className="nx-skeleton" aria-label={t('dhw.loading')}><i/></div></>);
+
   const cycles = [...(data.cycles || [])].reverse();
-  return <section className="nx-panel dhw-cycles">
-    <div className="nx-panel-head"><h2>{t('dhw.title')}</h2>{period}</div>
+  return pane(<>
+    <div className="dhw-period">{period}</div>
     <p className="en-note">{t('dhw.hint')}</p>
     {cycles.length ? <>
       <div className="dhw-summary">
@@ -71,5 +78,5 @@ export default function DhwCycles({ ctx }) {
       </ul>
       <p className="en-note">{t('dhw.note')}</p>
     </> : <p className="nx-muted">{t('dhw.empty')}</p>}
-  </section>;
+  </>);
 }
