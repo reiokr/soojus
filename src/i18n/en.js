@@ -534,6 +534,8 @@ export default {
     period: 'Period', d7: '7 days', d30: '30 days', d90: '90 days', d365: '365 days',
     coverage: 'Data coverage {percent}%', coverageWarn: 'part of the period is unmeasured (the local server was off); cost, kWh and COP may be inaccurate.',
     heat: 'Heat produced', electric: 'Compressor electricity', cop: 'COP', cost: 'Cost (compressor)', hours: 'Compressor run time',
+    costGap: 'Part of the period is unmeasured ({percent}% data coverage). The cost includes only measured electricity; the missing part is estimated in the monthly forecast.',
+    costGapAria: 'Cost coverage explanation',
     copHint: 'heat ÷ electricity',
     copExplained: 'COP = heat produced ÷ compressor electricity. For example, COP 3.5 means 1 kWh of electricity produced 3.5 kWh of heat. It is the compressor COP averaged over the selected period, not an instantaneous reading or the whole-system COP; it excludes circulation pumps, control electronics and ventilation.',
     detail: 'From bill', energyPrice: 'Seller energy price, €/kWh', balancing: 'Balancing, €/kWh', networkDay: 'Grid day, €/kWh', networkNight: 'Grid night, €/kWh',

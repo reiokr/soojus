@@ -534,6 +534,8 @@ export default {
     period: 'Ajavahemik', d7: '7 päeva', d30: '30 päeva', d90: '90 päeva', d365: '365 päeva',
     coverage: 'Andmete katvus {percent}%', coverageWarn: 'osa perioodist on mõõtmata (kohalik server oli väljas); kulu, kWh ja COP võivad olla ebatäpsed.',
     heat: 'Toodetud soojus', electric: 'Kompressori elekter', cop: 'COP', cost: 'Kulu (kompressor)', hours: 'Kompressori tööaeg',
+    costGap: 'Osa perioodist on mõõtmata (andmete katvus {percent}%). Kulu sisaldab ainult mõõdetud elektrit; puuduva osa hinnang on kuuprognoosis.',
+    costGapAria: 'Kulu katvuse selgitus',
     copHint: 'soojus ÷ elekter',
     copExplained: 'COP = toodetud soojus ÷ kompressori elekter. Näiteks COP 3,5 tähendab, et 1 kWh elektri eest saadi 3,5 kWh soojust. See on valitud perioodi keskmine kompressori COP, mitte hetkenäit ega kogu süsteemi oma; see ei sisalda ringluspumpasid, juhtelektroonikat ega ventilatsiooni.',
     detail: 'Arve järgi', energyPrice: 'Müüja energia hind, €/kWh', balancing: 'Bilansihaldus, €/kWh', networkDay: 'Võrk päev, €/kWh', networkNight: 'Võrk öö, €/kWh',

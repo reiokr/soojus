@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Download, Info } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import { AlertCircle, AlertTriangle, Download, Info } from 'lucide-react';
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { api, number, tempUnit, tempValue } from '../lib.js';
 import { t, getLocale } from '../i18n/index.js';
@@ -70,8 +70,16 @@ const readCompare = () => {
 const hourOptions = Array.from({ length: 24 }, (_, hour) => hour);
 const hourLabel = hour => `${String(hour).padStart(2, '0')}:00`;
 
-function Card({ label, value, unit, hint }) {
-  return <div className="en-card"><small>{label}</small><b>{value}{unit && <i>{unit}</i>}</b>{hint && <em>{hint}</em>}</div>;
+function Tip({ text }) {
+  const id = useId();
+  return <span className="en-tipwrap">
+    <button type="button" className="en-info" aria-label={t('energy.costGapAria')} aria-describedby={id}><AlertTriangle size={12}/></button>
+    <span id={id} className="en-tip" role="tooltip">{text}</span>
+  </span>;
+}
+
+function Card({ label, value, unit, hint, warn }) {
+  return <div className="en-card"><small className="en-card-label">{label}{warn && <Tip text={warn}/>}</small><b>{value}{unit && <i>{unit}</i>}</b>{hint && <em>{hint}</em>}</div>;
 }
 
 export default function EnergyPage({ ctx }) {
@@ -359,7 +367,7 @@ export default function EnergyPage({ ctx }) {
           <Card label={t('energy.heat')} value={number(totals.heatKwh, 1)} unit={t('energy.kwh')}/>
           <Card label={t('energy.electric')} value={electricKnown ? number(totals.electricKwh, 1) : '—'} unit={electricKnown ? t('energy.kwh') : null} hint={splitMode && electricKnown ? t('energy.split', { day: number(split.day, 1), night: number(split.night, 1) }) : null}/>
           <Card label={t('energy.cop')} value={electricKnown && totals.cop != null ? number(totals.cop, 2) : '—'} hint={t('energy.copHint')}/>
-          <Card label={t('energy.cost')} value={cost != null ? number(cost, 2) : '—'} unit={cost != null ? '€' : null} hint={detail && electricKnown && fixedCost > 0 ? t('energy.includesFixed', { value: number(fixedCost, 2) }) : null}/>
+          <Card label={t('energy.cost')} value={cost != null ? number(cost, 2) : '—'} unit={cost != null ? '€' : null} hint={detail && electricKnown && fixedCost > 0 ? t('energy.includesFixed', { value: number(fixedCost, 2) }) : null} warn={electricKnown && cost != null && coverage != null && coverage < 0.95 ? t('energy.costGap', { percent: Math.round(coverage * 100) }) : null}/>
           <Card label={t('energy.hours')} value={electricKnown ? number(totals.hours, 1) : '—'} unit={electricKnown ? t('energy.h') : null}/>
           {ventKwh != null && <Card label={t('energy.ventilation')} value={number(ventKwh, 1)} unit={t('energy.kwh')} hint={`${ventCost != null ? `${number(ventCost, 2)} €` : ''}${ventCoverage != null && ventCoverage < 0.9 ? ` · ${t('energy.ventCoverage', { percent: Math.round(ventCoverage * 100) })}` : ''}`}/>}
         </div>

@@ -3126,6 +3126,64 @@ html[data-ui="next"] .nx-liide .segmented {
   font-size: 12px;
   margin-bottom: 4px;
 }
+.en-card small.en-card-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.en-tipwrap { position: relative; display: inline-flex; flex-shrink: 0; }
+.en-info {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--orange) 55%, transparent);
+  background: transparent;
+  color: var(--orange);
+  cursor: help;
+}
+.en-info:hover, .en-info:focus-visible { background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--orange); }
+.en-tip {
+  position: absolute;
+  z-index: 40;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  transform: translate(-50%, 4px);
+  width: max-content;
+  max-width: min(300px, calc(100vw - 44px));
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #182430;
+  color: #f4f1e9;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.55;
+  text-align: left;
+  box-shadow: 0 12px 32px rgba(10, 20, 30, .3);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .14s ease, transform .14s ease, visibility .14s;
+}
+.en-tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #182430;
+}
+.en-info:hover + .en-tip, .en-info:focus + .en-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+html[data-theme="dark"] .en-tip { background: #e9eef3; color: #15212c; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+html[data-theme="dark"] .en-tip::after { border-top-color: #e9eef3; }
 .en-card b {
   font-size: 24px;
   font-weight: 750;
@@ -3261,6 +3319,9 @@ html[data-ui="next"] .nx-liide .segmented {
   .en-chart { height: 240px; }
   .en-table { font-size: 12px; }
   .en-period { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
+  .en-tip { left: auto; right: -6px; transform: translateY(4px); }
+  .en-info:hover + .en-tip, .en-info:focus + .en-tip { transform: none; }
+  .en-tip::after { left: auto; right: 6px; }
 }
 
 /* Küttekõver */
