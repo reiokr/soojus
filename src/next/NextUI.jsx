@@ -177,8 +177,8 @@ function Overview({ ctx }) {
   ];
 
   return <>
-    <CardOrderTrigger onClick={layout.openDialog}/>
     <section className="nx-hero">
+      <CardOrderTrigger onClick={layout.openDialog} hero/>
       {shownNotes.length > 0 ? <ul className="nx-notes">{shownNotes.map((n, i) => <li key={n.id ?? i} className={n.tone}><AlertCircle size={16}/><span>{n.text}</span><button type="button" className="nx-link nx-dismiss" onClick={() => hide(n)} aria-label={n.custom ? t('overview.hideError') : t('overview.hideNote', { text: n.text })}>{t('overview.hide')}</button>{n.action && <button type="button" className="nx-link" onClick={() => ctx.navigate(n.action[1])}>{n.action[0]} <ArrowRight size={13}/></button>}</li>)}</ul> : notes.length === 0 && <AllGood text={t('overview.allgood')}/>}
     </section>
     <div className="nx-overview">
@@ -600,7 +600,7 @@ export default function NextUI({ ctx }) {
       </div>
     </header>
     <main className="nx-main" id="main">
-      {page !== 'overview' && <div className="nx-title"><h1>{t(TITLES[page])}</h1>{SUBTITLES[page] && <p>{t(SUBTITLES[page])}</p>}</div>}
+      {page !== 'overview' && <div className="nx-title"><div className="nx-title-text"><h1>{t(TITLES[page])}</h1>{SUBTITLES[page] && <p>{t(SUBTITLES[page])}</p>}</div><div id="soojus-page-actions" className="nx-page-actions"/></div>}
       {page === 'overview' && <h1 className="nx-sr">{t(TITLES.overview)}</h1>}
       {(errors.global || errors.points) && <div role="alert" className="nx-banner error"><AlertCircle size={18}/><span>{errors.global || errors.points} {rawCount > 0 && t('shell.latestShown')}</span><Button onClick={ctx.bootstrap}>{t('shell.retry')}</Button></div>}
       {stale && page !== 'overview' && <div className="nx-banner"><Clock3 size={18}/><span>{t('shell.staleBanner')}</span></div>}

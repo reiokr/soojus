@@ -68,7 +68,7 @@ Osa kaarte saab pealkirja klõpsates kokku klappida, et leht oleks lühem. Avatu
 
 ### Kaartide paigutus
 
-Lehtedel, kus on kaarte, on paremal ülal nupp **Paiguta kaarte**. See avab dialoogi, kus on ainult kaartide pealkirjad: ridu saab lohistada või liigutada nooltega ning alles **Salvesta** järel muutub lehe järjekord. **Tühista** jätab kõik endiseks ja **Taasta vaikejärjestus** paneb vaikejärjekorra tagasi (jõustub samuti salvestamisel).
+Lehtedel, kus on kaarte, on pealkirja real paremal nupp **Paiguta kaarte** (Kodu lehel teadete kõrval). See avab dialoogi, kus on ainult kaartide pealkirjad: ridu saab lohistada või liigutada nooltega ning alles **Salvesta** järel muutub lehe järjekord. **Tühista** jätab kõik endiseks ja **Taasta vaikejärjestus** paneb vaikejärjekorra tagasi (jõustub samuti salvestamisel).
 
 - Järjekord salvestub brauserisse lehe kaupa (`localStorage` võtmed `soojus.cardOrder.settings`, `soojus.cardOrder.energy`, `soojus.cardOrder.analysis`, `soojus.cardOrder.overview`, `soojus.cardOrder.water` ja `soojus.cardOrder.heat`).
 - **Kinnitatud** kaardid on nimekirjas lukuga ega liigu: Kodu lehel elav vaade ja teated, Energia ja Vigade analüüsi kokkuvõtted. Kodu lehel jäävad seega animatsioonid alati esimeseks.

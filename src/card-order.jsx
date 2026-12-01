@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, GripVertical, Lock, SlidersHorizontal, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, ChevronUp, GripVertical, Lock, X } from 'lucide-react';
 import { t } from './i18n/index.js';
 import { Button } from './ui.jsx';
 import { mergeOrder, moveToTarget, readOrder, reorder, writeOrder } from './card-order.js';
@@ -29,10 +30,12 @@ export function useCardOrder(page, defaults) {
   return { order, save, open, openDialog: () => setOpen(true), closeDialog: () => setOpen(false) };
 }
 
-export function CardOrderTrigger({ onClick }) {
-  return <div className="co-triggerbar">
-    <button type="button" className="co-trigger" onClick={onClick}><GripVertical size={14}/>{t('layout.button')}</button>
-  </div>;
+export function CardOrderTrigger({ onClick, hero = false }) {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => { setSlot(document.getElementById('soojus-page-actions')); }, []);
+  const button = <button type="button" className="co-trigger" onClick={onClick}><GripVertical size={14}/>{t('layout.button')}</button>;
+  if (slot) return createPortal(button, slot);
+  return <div className={`co-triggerbar${hero ? ' hero' : ''}`}>{button}</div>;
 }
 
 export function CardOrderDialog(props) {

@@ -406,6 +406,8 @@ html[data-theme="dark"] .vent-tip::after{border-top-color:#e9eef3}
 
 /* Kaartide paigutamise režiim */
 .co-triggerbar{display:flex;justify-content:flex-end;margin:0 0 12px}
+.co-triggerbar.hero{margin:0 auto 0 0;align-self:flex-start}
+.page-actions-slot{display:inline-flex;align-items:center}
 .co-trigger{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:600;line-height:1.4}
 .co-trigger:hover{color:var(--ink);border-color:var(--muted)}
 .co-dialog{width:min(520px,calc(100% - 32px));max-height:min(86dvh,760px);display:flex;flex-direction:column;gap:12px;padding:22px}
