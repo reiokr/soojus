@@ -716,5 +716,22 @@ export default {
     },
     language: { title: 'Keel', hint: 'Rakenduse keel. Kõik lehed ja seadistused on saadaval mõlemas keeles.', current: 'Kasutusel', inUse: 'Kasutusel', use: 'Kasuta', strings: 'võtit tõlgitud', missing: 'puudub', exportMissing: 'Laadi puuduvad (.json)' }
   },
+  layout: {
+    button: 'Paiguta kaarte',
+    title: 'Paiguta kaarte',
+    hint: 'Lohista ridu või kasuta nooli. Muudatus jõustub alles salvestamisel.',
+    save: 'Salvesta',
+    cancel: 'Tühista',
+    reset: 'Taasta vaikejärjestus',
+    saved: 'Kaartide järjekord salvestatud.',
+    pinned: 'Kinnitatud',
+    close: 'Sulge',
+    drag: 'Lohista',
+    moveUp: 'Liiguta üles',
+    moveDown: 'Liiguta alla',
+    pairDetail: 'Kaks kaarti liiguvad koos',
+    planAndReadings: 'Maja plaan ja näidud',
+    pinnedHome: 'Elav vaade ja teated'
+  },
   common: { day: 'päev', days: 'päeva', month: 'kuu', months: 'kuud', minutesShort: '{count} min', weeks: { one: '{count} nädal', other: '{count} nädalat' }, requestFailed: 'Päring ebaõnnestus.', networkError: 'Serveriga ühendus puudub. Proovin automaatselt uuesti.', connectionTimeout: 'Server ei vastanud õigeaegselt. Proovin automaatselt uuesti.', cachedData: 'Kuvatud on vahemällu salvestatud andmed. Proovin ühendust uuesti.' }
 };

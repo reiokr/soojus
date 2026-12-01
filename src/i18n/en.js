@@ -716,5 +716,22 @@ export default {
     },
     language: { title: 'Language', hint: 'Application language. All pages and settings are available in both languages.', current: 'In use', inUse: 'In use', use: 'Use', strings: 'keys translated', missing: 'missing', exportMissing: 'Download missing (.json)' }
   },
+  layout: {
+    button: 'Arrange cards',
+    title: 'Arrange cards',
+    hint: 'Drag the rows or use the arrows. Changes apply only when you save.',
+    save: 'Save',
+    cancel: 'Cancel',
+    reset: 'Restore default order',
+    saved: 'Card order saved.',
+    pinned: 'Pinned',
+    close: 'Close',
+    drag: 'Drag',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    pairDetail: 'Two cards move together',
+    planAndReadings: 'House plan and readings',
+    pinnedHome: 'Live view and notices'
+  },
   common: { day: 'day', days: 'days', month: 'month', months: 'months', minutesShort: '{count} min', weeks: { one: '{count} week', other: '{count} weeks' }, requestFailed: 'Request failed.', networkError: 'No connection to the server. Retrying automatically.', connectionTimeout: 'The server did not respond in time. Retrying automatically.', cachedData: 'Showing cached data. Retrying the connection.' }
 };

@@ -7,6 +7,7 @@ import { DEFAULT_TARIFF, parseTariff, dayCost, totalCost, monthlyCost, effective
 import { spotMap, variableCost, exchangeCost, periodSplit, networkRates, packageCosts } from './prices.js';
 import { forecastMonth } from './forecast.js';
 import { Pane } from '../collapse.jsx';
+import { CardOrderDialog, CardOrderTrigger, useCardOrder } from '../card-order.jsx';
 
 const TARIFF_KEY = 'soojus.energy.tariff';
 const LEGACY_PRICE_KEY = 'soojus.energy.price';
@@ -355,10 +356,142 @@ export default function EnergyPage({ ctx }) {
     </div>}
   </div>;
 
+  const cardIds = ['energy.forecast', ...(data ? ['energy.meter'] : []), ...(hasData ? ['energy.compare', 'energy.chart', 'energy.table'] : [])];
+  const layout = useCardOrder('energy', cardIds);
+
   if (error) return <section className="nx-panel"><div className="nx-panel-head"><h2>{t('energy.summary')}</h2>{period}</div><p className="nx-warn"><AlertCircle size={15}/>{t('energy.error')} {error}</p></section>;
   if (!data) return <div className="nx-skeleton" aria-label={t('energy.loading')}><i/><i/><i/></div>;
 
+  const forecastCard = <Pane id="energy.forecast" title={t('energy.forecastTitle')} extra={<span className="nx-muted">{forecastMonthLabel}</span>} level={2} className="nx-panel en-forecast" defaultOpen>
+  {forecastError && !forecastHistory && <p className="nx-warn"><AlertCircle size={15}/>{t('energy.forecastError', { error: forecastError })}</p>}
+  {!forecastHistory && !forecastError && <div className="nx-skeleton" aria-label={t('energy.forecastLoading')}><i/></div>}
+  {forecast?.available ? <>
+    <div className="en-cards en-forecast-cards">
+      <Card label={t(forecast.imputedKwh > 0 ? 'energy.forecastSpentEstimate' : 'energy.forecastSpent')} value={number(forecast.actualCost, 2)} unit="€" hint={`${number(forecast.actualKwh, 1)} ${t('energy.kwh')}`}/>
+      <Card label={t('energy.forecastRemaining')} value={number(forecast.forecastCost, 2)} unit="€" hint={`${number(forecast.forecastKwh, 1)} ${t('energy.kwh')}`}/>
+      <Card label={t('energy.forecastTotal')} value={number(forecast.totalCost, 2)} unit="€" hint={t('energy.forecastRange', { low: number(forecast.lowCost, 2), high: number(forecast.highCost, 2) })}/>
+    </div>
+    {forecast.imputedKwh > 0 && <p className="en-note">{t('energy.forecastImputed', { kwh: number(forecast.imputedKwh, 1), percent: Math.round(forecast.actualCoverage * 100) })}</p>}
+    {tariff.type !== 'single' && <p className="en-note">{t('energy.forecastNight', { percent: Math.round((forecast.nightShare ?? 0) * 100) })}</p>}
+    <div className="en-forecast-progress" role="progressbar" aria-label={t('energy.forecastTitle')} aria-valuemin="0" aria-valuemax={forecast.daysInMonth} aria-valuenow={forecast.daysElapsed}>
+      <i style={{ width: `${forecast.daysInMonth ? Math.min(100, forecast.daysElapsed / forecast.daysInMonth * 100) : 0}%` }}/>
+    </div>
+    <p className="en-forecast-days">{t('energy.forecastDays', { elapsed: forecast.daysElapsed, total: forecast.daysInMonth, remaining: forecast.daysRemaining })}</p>
+    {!forecast.confident && <p className="nx-warn"><AlertCircle size={15}/>{t('energy.forecastUncertain')}</p>}
+    <p className="en-note">{forecast.model
+      ? (forecast.forecastDaysUsed > 0 ? t('energy.forecastBasis', { n: forecast.model.n, weather: forecast.forecastDaysUsed, climate: forecast.climateDaysUsed }) : t('energy.forecastBasisNoWeather', { n: forecast.model.n, climate: forecast.climateDaysUsed }))
+      : t('energy.forecastAverage')}</p>
+    {forecast.fixedCost > 0 && <p className="en-note">{t('energy.forecastFixed', { value: number(forecast.fixedCost, 2) })}</p>}
+    <p className="en-note">{t('energy.forecastCaveat')}</p>
+  </> : forecast && !forecast.available ? <p className="nx-muted">{t(forecast.reason === 'noElectric' ? 'energy.forecastNoElectric' : 'energy.forecastNoHistory')}</p> : null}
+</Pane>;
+  const meterCard = <Pane id="energy.meter" title={t('meter.title')} extra={<span className="nx-muted">{t('meter.hint')}</span>} level={2} className="nx-panel" defaultOpen>
+  <div className="en-meter-inputs">
+    <label className="en-price"><span>{t('meter.month')}</span><select value={meter.month} onChange={e => selectMeterMonth(e.target.value)} aria-label={t('meter.month')}>{meterMonthOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+    <label className="en-price"><span>{t('meter.total')}</span><input type="number" min="0" step="0.1" value={meterValues.total ?? ''} onChange={e => updateMeter({ total: e.target.value })} aria-label={t('meter.total')}/></label>
+    <label className="en-price"><span>{t('meter.day')}</span><input type="number" min="0" step="0.1" value={meterValues.day ?? ''} onChange={e => updateMeter({ day: e.target.value })} aria-label={t('meter.day')}/></label>
+    <label className="en-price"><span>{t('meter.night')}</span><input type="number" min="0" step="0.1" value={meterValues.night ?? ''} onChange={e => updateMeter({ night: e.target.value })} aria-label={t('meter.night')}/></label>
+    <label className="en-price"><span>{t('meter.bill')}</span><input type="number" min="0" step="0.01" value={meterValues.bill ?? ''} onChange={e => updateMeter({ bill: e.target.value })} aria-label={t('meter.bill')}/></label>
+  </div>
+  {meterLoading ? <p className="nx-muted">{t('meter.loading')}</p> : !meterHasData ? <p className="nx-warn"><AlertCircle size={15}/>{t('meter.noData', { month: monthLabel(meter.month) })}</p> : !hasMeter ? <p className="nx-muted">{t('meter.empty')}</p> : <>
+    {meterWholeVariable == null && tariff.type !== 'single' && <p className="nx-warn"><AlertCircle size={15}/>{t('meter.needSplit')}</p>}
+    {meterCoverage < 0.5 && <p className="nx-warn"><AlertCircle size={15}/>{t('meter.lowCoverage', { percent: Math.round(meterCoverage * 100) })}</p>}
+    <dl className="en-meter-list">
+      <div><dt>{t('meter.whole')}</dt><dd>{number(meterTotal, 1)} kWh{meterWholeCost != null ? ` · ${number(meterWholeCost, 2)} €` : ''}</dd></div>
+      <div><dt>{t('meter.pump')}</dt><dd>{meterPumpEstimate != null ? `${number(meterPumpEstimate, 1)} kWh` : '—'}{meterPumpCostEstimate != null ? ` · ${number(meterPumpCostEstimate, 2)} €` : ''}</dd></div>
+      <div><dt>{meterEstimated ? t('meter.otherEstimated') : t('meter.other')}</dt><dd>{meterOtherKwh != null ? `${number(meterOtherKwh, 1)} kWh` : '—'}{meterOtherCost != null ? ` · ${number(meterOtherCost, 2)} €` : ''}</dd></div>
+      {meterPumpShare != null && <div><dt>{meterEstimated ? t('meter.shareEstimated') : t('meter.share')}</dt><dd>{number(meterPumpShare * 100, 0)}%</dd></div>}
+    </dl>
+    {meterEstimated && meterPumpEstimate != null && <p className="en-meter-bill">{t('meter.estimateMonth', { month: monthLabel(meter.month), kwh: number(meterPumpEstimate, 1), cost: number(meterPumpCostEstimate ?? 0, 2) })}</p>}
+    {meterWholeFixed > 0 && <p className="en-meter-bill">{t('energy.includesFixed', { value: number(meterWholeFixed, 2) })}</p>}
+    {meterBillDiff != null && <p className="en-meter-bill">{t('meter.billLine', { bill: number(meterBill, 2), computed: number(meterWholeCost, 2), diff: `${meterBillDiff > 0 ? '+' : ''}${number(meterBillDiff, 2)}` })}</p>}
+  </>}
+</Pane>;
+  const compareCard = <Pane id="energy.compare" title={t('compare.title')} extra={<span className="nx-muted">{t('compare.subtitle')}</span>} level={2} className="nx-panel" defaultOpen>
+  {detailCompare && <p className="en-compare-basis muted">{t('compare.energyOnly')}</p>}
+  <div className="en-compare-inputs">
+    <label className="en-price"><span>{t(detailCompare ? 'compare.fixedEnergy' : 'compare.fixedPrice')}</span><input type="number" min="0" step="0.01" value={compare.auto ? (detailCompare ? priceInput(autoEnergy) : tariff.type === 'single' ? tariff.price : compare.fixed) : compare.fixed} onChange={e => updateCompare({ fixed: e.target.value })} aria-label={t(detailCompare ? 'compare.fixedEnergy' : 'compare.fixedPrice')}/></label>
+    <label className="en-price"><span>{t(detailCompare ? 'compare.dayEnergy' : 'compare.dayPrice')}</span><input type="number" min="0" step="0.01" value={compare.auto && splitMode ? priceInput(detailCompare ? autoEnergy : rates.day) : compare.day} onChange={e => updateCompare({ day: e.target.value })} aria-label={t(detailCompare ? 'compare.dayEnergy' : 'compare.dayPrice')}/></label>
+    <label className="en-price"><span>{t(detailCompare ? 'compare.nightEnergy' : 'compare.nightPrice')}</span><input type="number" min="0" step="0.01" value={compare.auto && splitMode ? priceInput(detailCompare ? autoEnergy : rates.night) : compare.night} onChange={e => updateCompare({ night: e.target.value })} aria-label={t(detailCompare ? 'compare.nightEnergy' : 'compare.nightPrice')}/></label>
+    <label className="en-price"><span>{t('compare.margin')}</span><input type="number" min="0" step="0.001" value={compare.margin} onChange={e => updateCompare({ margin: e.target.value })} aria-label={t('compare.margin')} title={t('compare.marginHint')}/></label>
+  </div>
+  <p className="en-compare-margin-hint muted">{t('compare.marginHint')}</p>
+  <p className="en-compare-auto muted">
+    {compare.auto
+      ? t(detailCompare ? 'compare.autoEnergy' : tariff.type === 'single' ? 'compare.autoFixed' : 'compare.autoPrices', { value: number(tariff.price, 2), day: number(rates.day, 4), night: number(rates.night, 4) })
+      : <button type="button" className="text-button" onClick={useCurrentPackagePrices}>{t('compare.useCurrent')}</button>}
+  </p>
+  {pricesError && <p className="nx-warn"><AlertCircle size={15}/>{t('compare.noPrices')}</p>}
+  {comparison.missingKwh > 0.05 && <p className="en-note">{t('compare.estimate', { measured: number(comparison.measuredKwh, 1), missing: number(comparison.missingKwh, 1), estimated: number(comparison.estimatedKwh, 1), percent: Math.round(comparison.coverage * 100) })}{splitMode ? ` ${t('compare.estimateNight', { percent: Math.round(comparison.nightShare * 100) })}` : ''}</p>}
+  <div className="en-table-wrap">
+    <table className="en-table en-compare">
+      <thead><tr><th>{t('compare.package')}</th><th>{t('compare.cost')}</th><th>{t('compare.average')}</th><th>{t('compare.difference')}</th></tr></thead>
+      <tbody>
+        <tr className="current"><td>{t('compare.current')}</td><td>{currentVariable != null ? `${number(currentVariable, 2)} €` : '—'}</td><td>{avgPrice(currentVariable) != null ? `${number(avgPrice(currentVariable), 3)} €/kWh` : '—'}</td><td>—</td></tr>
+        <tr><td>{t('compare.fixed')}</td><td>{fixedTotal != null ? `${number(fixedTotal, 2)} €` : '—'}</td><td>{avgPrice(fixedTotal) != null ? `${number(avgPrice(fixedTotal), 3)} €/kWh` : '—'}</td><td>{diffCell(fixedTotal)}</td></tr>
+        <tr><td>{t('compare.dual')}</td><td>{dualResult != null ? `${number(dualResult.cost, 2)} €` : '—'}</td><td>{avgPrice(dualResult?.cost) != null ? `${number(avgPrice(dualResult.cost), 3)} €/kWh` : '—'}</td><td>{diffCell(dualResult?.cost)}</td></tr>
+        <tr><td>{t('compare.exchange')}{exchange && exchange.coverage < 0.95 ? <small>{t('compare.coverage', { percent: Math.round(exchange.coverage * 100) })}</small> : null}</td><td>{pricesBusy ? '…' : exchangeTotal != null ? `${number(exchangeTotal, 2)} €` : '—'}</td><td>{avgPrice(exchangeTotal) != null ? `${number(avgPrice(exchangeTotal), 3)} €/kWh` : '—'}</td><td>{exchangeTotal != null ? diffCell(exchangeTotal) : '—'}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p className="en-note">{t(detailCompare ? 'compare.noteDetail' : 'compare.note')}</p>
+</Pane>;
+  const chartCard = <Pane id="energy.chart" title={t('energy.chartTitle')} extra={<span className="nx-muted">{data.source === 'lux' ? t('energy.sourceLux') : t('energy.sourceUplink')}</span>} level={2} className="nx-panel" defaultOpen>
+  <div className="en-chart">
+    <ResponsiveContainer width="100%" height="100%">
+      <ComposedChart data={chartDays} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={colors.grid} strokeDasharray="3 4"/>
+        <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: colors.grid }} tickMargin={8} tick={{ fontSize: 12, fill: colors.tick }} interval="preserveStartEnd" minTickGap={18}/>
+        <YAxis yAxisId="kwh" tickLine={false} axisLine={false} width={40} tick={{ fontSize: 12, fill: colors.tick }} tickFormatter={value => number(value, 0)}/>
+        {electricKnown && <YAxis yAxisId="cop" orientation="right" tickLine={false} axisLine={false} width={38} tick={{ fontSize: 12, fill: colors.tick }} domain={[0, 'auto']} tickFormatter={value => number(value, 1)}/>}
+        <Tooltip formatter={(value, name) => [value == null ? '—' : `${number(value, name === t('energy.cop') ? 2 : 1)}${name === t('energy.cop') ? '' : ` ${t('energy.kwh')}`}`, name]} labelFormatter={label => label}/>
+        <Legend/>
+        <Bar yAxisId="kwh" dataKey="heatKwh" name={t('energy.chartHeat')} fill={colors.heat} radius={[3, 3, 0, 0]} maxBarSize={22}/>
+        {electricKnown && <Bar yAxisId="kwh" dataKey="electricChart" name={t('energy.chartElectric')} fill={colors.electric} radius={[3, 3, 0, 0]} maxBarSize={22}/>}
+        {electricKnown && <Line yAxisId="cop" dataKey="cop" name={t('energy.cop')} stroke={colors.cop} strokeWidth={2} dot={false} connectNulls/>}
+      </ComposedChart>
+    </ResponsiveContainer>
+  </div>
+</Pane>;
+  const tableCard = <Pane id="energy.table" title={t('energy.tableTitle')} extra={<span className="nx-muted">{t('energy.total')}: {number(totals.heatKwh, 1)} {t('energy.kwh')}{electricKnown ? ` · ${number(totals.electricKwh, 1)} ${t('energy.kwh')} · COP ${number(totals.cop, 2)}${cost != null ? ` · ${number(cost, 2)} €` : ''}` : ''}</span>} level={2} className="nx-panel" defaultOpen>
+  <div className="en-table-wrap">
+    <table className="en-table">
+      <thead><tr><th>{t('energy.tableDay')}</th><th>{t('energy.tableHeat')}</th>{splitMode ? <><th>{t('energy.tableDayKwh')}</th><th>{t('energy.tableNightKwh')}</th></> : <th>{t('energy.tableElectric')}</th>}<th>{t('energy.tableCop')}</th><th>{t('energy.tableCost')}</th><th>{t('energy.tableHours')}</th><th>{t('energy.tableOutdoor', { unit: tempUnit() })}</th></tr></thead>
+      <tbody>{rows.map(day => {
+        const splitDay = splitMode ? splitElectric(day, tariff.nightStart, tariff.nightEnd) : null;
+        return <tr key={day.day}>
+          <td>{day.day}</td>
+          <td>{number(day.heatKwh, 1)}</td>
+          {splitMode ? <><td>{number(splitDay.dayKwh, 1)}</td><td>{number(splitDay.nightKwh, 1)}</td></> : <td>{electricKnown ? number(day.electricKwh, 1) : '—'}</td>}
+          <td>{electricKnown && day.cop != null ? number(day.cop, 2) : '—'}</td>
+          <td>{electricKnown ? number(dayCost(day, tariff), 2) : '—'}</td>
+          <td>{electricKnown && day.hours != null ? number(day.hours, 1) : '—'}</td>
+          <td>{day.outdoor == null ? '—' : number(tempValue(day.outdoor), 1)}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+  </div>
+  <p className="en-note">{t('energy.note')}{detail ? ` ${t('energy.detailNote')}` : ''} {t('energy.ventNote')}</p>
+</Pane>;
+  const cards = {
+    'energy.forecast': forecastCard,
+    'energy.meter': meterCard,
+    'energy.compare': hasData ? compareCard : null,
+    'energy.chart': hasData ? chartCard : null,
+    'energy.table': hasData ? tableCard : null
+  };
+  const cardItems = [
+    { id: 'energy.forecast', title: t('energy.forecastTitle') },
+    { id: 'energy.meter', title: t('meter.title') },
+    ...(hasData ? [
+      { id: 'energy.compare', title: t('compare.title') },
+      { id: 'energy.chart', title: t('energy.chartTitle') },
+      { id: 'energy.table', title: t('energy.tableTitle') }
+    ] : [])
+  ];
+
   return <>
+    <CardOrderTrigger onClick={layout.openDialog}/>
     <section className="nx-panel">
       <div className="nx-panel-head"><h2>{t('energy.summary')}</h2>{period}</div>
       {!electricKnown && <p className="nx-warn"><AlertCircle size={15}/>{t('energy.noElectric')}</p>}
@@ -381,120 +514,7 @@ export default function EnergyPage({ ctx }) {
       </> : <p className="nx-muted">{t('energy.empty')}</p>}
     </section>
 
-    <Pane id="energy.forecast" title={t('energy.forecastTitle')} extra={<span className="nx-muted">{forecastMonthLabel}</span>} level={2} className="nx-panel en-forecast" defaultOpen>
-      {forecastError && !forecastHistory && <p className="nx-warn"><AlertCircle size={15}/>{t('energy.forecastError', { error: forecastError })}</p>}
-      {!forecastHistory && !forecastError && <div className="nx-skeleton" aria-label={t('energy.forecastLoading')}><i/></div>}
-      {forecast?.available ? <>
-        <div className="en-cards en-forecast-cards">
-          <Card label={t(forecast.imputedKwh > 0 ? 'energy.forecastSpentEstimate' : 'energy.forecastSpent')} value={number(forecast.actualCost, 2)} unit="€" hint={`${number(forecast.actualKwh, 1)} ${t('energy.kwh')}`}/>
-          <Card label={t('energy.forecastRemaining')} value={number(forecast.forecastCost, 2)} unit="€" hint={`${number(forecast.forecastKwh, 1)} ${t('energy.kwh')}`}/>
-          <Card label={t('energy.forecastTotal')} value={number(forecast.totalCost, 2)} unit="€" hint={t('energy.forecastRange', { low: number(forecast.lowCost, 2), high: number(forecast.highCost, 2) })}/>
-        </div>
-        {forecast.imputedKwh > 0 && <p className="en-note">{t('energy.forecastImputed', { kwh: number(forecast.imputedKwh, 1), percent: Math.round(forecast.actualCoverage * 100) })}</p>}
-        {tariff.type !== 'single' && <p className="en-note">{t('energy.forecastNight', { percent: Math.round((forecast.nightShare ?? 0) * 100) })}</p>}
-        <div className="en-forecast-progress" role="progressbar" aria-label={t('energy.forecastTitle')} aria-valuemin="0" aria-valuemax={forecast.daysInMonth} aria-valuenow={forecast.daysElapsed}>
-          <i style={{ width: `${forecast.daysInMonth ? Math.min(100, forecast.daysElapsed / forecast.daysInMonth * 100) : 0}%` }}/>
-        </div>
-        <p className="en-forecast-days">{t('energy.forecastDays', { elapsed: forecast.daysElapsed, total: forecast.daysInMonth, remaining: forecast.daysRemaining })}</p>
-        {!forecast.confident && <p className="nx-warn"><AlertCircle size={15}/>{t('energy.forecastUncertain')}</p>}
-        <p className="en-note">{forecast.model
-          ? (forecast.forecastDaysUsed > 0 ? t('energy.forecastBasis', { n: forecast.model.n, weather: forecast.forecastDaysUsed, climate: forecast.climateDaysUsed }) : t('energy.forecastBasisNoWeather', { n: forecast.model.n, climate: forecast.climateDaysUsed }))
-          : t('energy.forecastAverage')}</p>
-        {forecast.fixedCost > 0 && <p className="en-note">{t('energy.forecastFixed', { value: number(forecast.fixedCost, 2) })}</p>}
-        <p className="en-note">{t('energy.forecastCaveat')}</p>
-      </> : forecast && !forecast.available ? <p className="nx-muted">{t(forecast.reason === 'noElectric' ? 'energy.forecastNoElectric' : 'energy.forecastNoHistory')}</p> : null}
-    </Pane>
-
-    {data && <Pane id="energy.meter" title={t('meter.title')} extra={<span className="nx-muted">{t('meter.hint')}</span>} level={2} className="nx-panel" defaultOpen>
-      <div className="en-meter-inputs">
-        <label className="en-price"><span>{t('meter.month')}</span><select value={meter.month} onChange={e => selectMeterMonth(e.target.value)} aria-label={t('meter.month')}>{meterMonthOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-        <label className="en-price"><span>{t('meter.total')}</span><input type="number" min="0" step="0.1" value={meterValues.total ?? ''} onChange={e => updateMeter({ total: e.target.value })} aria-label={t('meter.total')}/></label>
-        <label className="en-price"><span>{t('meter.day')}</span><input type="number" min="0" step="0.1" value={meterValues.day ?? ''} onChange={e => updateMeter({ day: e.target.value })} aria-label={t('meter.day')}/></label>
-        <label className="en-price"><span>{t('meter.night')}</span><input type="number" min="0" step="0.1" value={meterValues.night ?? ''} onChange={e => updateMeter({ night: e.target.value })} aria-label={t('meter.night')}/></label>
-        <label className="en-price"><span>{t('meter.bill')}</span><input type="number" min="0" step="0.01" value={meterValues.bill ?? ''} onChange={e => updateMeter({ bill: e.target.value })} aria-label={t('meter.bill')}/></label>
-      </div>
-      {meterLoading ? <p className="nx-muted">{t('meter.loading')}</p> : !meterHasData ? <p className="nx-warn"><AlertCircle size={15}/>{t('meter.noData', { month: monthLabel(meter.month) })}</p> : !hasMeter ? <p className="nx-muted">{t('meter.empty')}</p> : <>
-        {meterWholeVariable == null && tariff.type !== 'single' && <p className="nx-warn"><AlertCircle size={15}/>{t('meter.needSplit')}</p>}
-        {meterCoverage < 0.5 && <p className="nx-warn"><AlertCircle size={15}/>{t('meter.lowCoverage', { percent: Math.round(meterCoverage * 100) })}</p>}
-        <dl className="en-meter-list">
-          <div><dt>{t('meter.whole')}</dt><dd>{number(meterTotal, 1)} kWh{meterWholeCost != null ? ` · ${number(meterWholeCost, 2)} €` : ''}</dd></div>
-          <div><dt>{t('meter.pump')}</dt><dd>{meterPumpEstimate != null ? `${number(meterPumpEstimate, 1)} kWh` : '—'}{meterPumpCostEstimate != null ? ` · ${number(meterPumpCostEstimate, 2)} €` : ''}</dd></div>
-          <div><dt>{meterEstimated ? t('meter.otherEstimated') : t('meter.other')}</dt><dd>{meterOtherKwh != null ? `${number(meterOtherKwh, 1)} kWh` : '—'}{meterOtherCost != null ? ` · ${number(meterOtherCost, 2)} €` : ''}</dd></div>
-          {meterPumpShare != null && <div><dt>{meterEstimated ? t('meter.shareEstimated') : t('meter.share')}</dt><dd>{number(meterPumpShare * 100, 0)}%</dd></div>}
-        </dl>
-        {meterEstimated && meterPumpEstimate != null && <p className="en-meter-bill">{t('meter.estimateMonth', { month: monthLabel(meter.month), kwh: number(meterPumpEstimate, 1), cost: number(meterPumpCostEstimate ?? 0, 2) })}</p>}
-        {meterWholeFixed > 0 && <p className="en-meter-bill">{t('energy.includesFixed', { value: number(meterWholeFixed, 2) })}</p>}
-        {meterBillDiff != null && <p className="en-meter-bill">{t('meter.billLine', { bill: number(meterBill, 2), computed: number(meterWholeCost, 2), diff: `${meterBillDiff > 0 ? '+' : ''}${number(meterBillDiff, 2)}` })}</p>}
-      </>}
-    </Pane>}
-
-    {hasData && <Pane id="energy.compare" title={t('compare.title')} extra={<span className="nx-muted">{t('compare.subtitle')}</span>} level={2} className="nx-panel" defaultOpen>
-      {detailCompare && <p className="en-compare-basis muted">{t('compare.energyOnly')}</p>}
-      <div className="en-compare-inputs">
-        <label className="en-price"><span>{t(detailCompare ? 'compare.fixedEnergy' : 'compare.fixedPrice')}</span><input type="number" min="0" step="0.01" value={compare.auto ? (detailCompare ? priceInput(autoEnergy) : tariff.type === 'single' ? tariff.price : compare.fixed) : compare.fixed} onChange={e => updateCompare({ fixed: e.target.value })} aria-label={t(detailCompare ? 'compare.fixedEnergy' : 'compare.fixedPrice')}/></label>
-        <label className="en-price"><span>{t(detailCompare ? 'compare.dayEnergy' : 'compare.dayPrice')}</span><input type="number" min="0" step="0.01" value={compare.auto && splitMode ? priceInput(detailCompare ? autoEnergy : rates.day) : compare.day} onChange={e => updateCompare({ day: e.target.value })} aria-label={t(detailCompare ? 'compare.dayEnergy' : 'compare.dayPrice')}/></label>
-        <label className="en-price"><span>{t(detailCompare ? 'compare.nightEnergy' : 'compare.nightPrice')}</span><input type="number" min="0" step="0.01" value={compare.auto && splitMode ? priceInput(detailCompare ? autoEnergy : rates.night) : compare.night} onChange={e => updateCompare({ night: e.target.value })} aria-label={t(detailCompare ? 'compare.nightEnergy' : 'compare.nightPrice')}/></label>
-        <label className="en-price"><span>{t('compare.margin')}</span><input type="number" min="0" step="0.001" value={compare.margin} onChange={e => updateCompare({ margin: e.target.value })} aria-label={t('compare.margin')} title={t('compare.marginHint')}/></label>
-      </div>
-      <p className="en-compare-margin-hint muted">{t('compare.marginHint')}</p>
-      <p className="en-compare-auto muted">
-        {compare.auto
-          ? t(detailCompare ? 'compare.autoEnergy' : tariff.type === 'single' ? 'compare.autoFixed' : 'compare.autoPrices', { value: number(tariff.price, 2), day: number(rates.day, 4), night: number(rates.night, 4) })
-          : <button type="button" className="text-button" onClick={useCurrentPackagePrices}>{t('compare.useCurrent')}</button>}
-      </p>
-      {pricesError && <p className="nx-warn"><AlertCircle size={15}/>{t('compare.noPrices')}</p>}
-      {comparison.missingKwh > 0.05 && <p className="en-note">{t('compare.estimate', { measured: number(comparison.measuredKwh, 1), missing: number(comparison.missingKwh, 1), estimated: number(comparison.estimatedKwh, 1), percent: Math.round(comparison.coverage * 100) })}{splitMode ? ` ${t('compare.estimateNight', { percent: Math.round(comparison.nightShare * 100) })}` : ''}</p>}
-      <div className="en-table-wrap">
-        <table className="en-table en-compare">
-          <thead><tr><th>{t('compare.package')}</th><th>{t('compare.cost')}</th><th>{t('compare.average')}</th><th>{t('compare.difference')}</th></tr></thead>
-          <tbody>
-            <tr className="current"><td>{t('compare.current')}</td><td>{currentVariable != null ? `${number(currentVariable, 2)} €` : '—'}</td><td>{avgPrice(currentVariable) != null ? `${number(avgPrice(currentVariable), 3)} €/kWh` : '—'}</td><td>—</td></tr>
-            <tr><td>{t('compare.fixed')}</td><td>{fixedTotal != null ? `${number(fixedTotal, 2)} €` : '—'}</td><td>{avgPrice(fixedTotal) != null ? `${number(avgPrice(fixedTotal), 3)} €/kWh` : '—'}</td><td>{diffCell(fixedTotal)}</td></tr>
-            <tr><td>{t('compare.dual')}</td><td>{dualResult != null ? `${number(dualResult.cost, 2)} €` : '—'}</td><td>{avgPrice(dualResult?.cost) != null ? `${number(avgPrice(dualResult.cost), 3)} €/kWh` : '—'}</td><td>{diffCell(dualResult?.cost)}</td></tr>
-            <tr><td>{t('compare.exchange')}{exchange && exchange.coverage < 0.95 ? <small>{t('compare.coverage', { percent: Math.round(exchange.coverage * 100) })}</small> : null}</td><td>{pricesBusy ? '…' : exchangeTotal != null ? `${number(exchangeTotal, 2)} €` : '—'}</td><td>{avgPrice(exchangeTotal) != null ? `${number(avgPrice(exchangeTotal), 3)} €/kWh` : '—'}</td><td>{exchangeTotal != null ? diffCell(exchangeTotal) : '—'}</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p className="en-note">{t(detailCompare ? 'compare.noteDetail' : 'compare.note')}</p>
-    </Pane>}
-
-    {hasData && <Pane id="energy.chart" title={t('energy.chartTitle')} extra={<span className="nx-muted">{data.source === 'lux' ? t('energy.sourceLux') : t('energy.sourceUplink')}</span>} level={2} className="nx-panel" defaultOpen>
-      <div className="en-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={chartDays} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke={colors.grid} strokeDasharray="3 4"/>
-            <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: colors.grid }} tickMargin={8} tick={{ fontSize: 12, fill: colors.tick }} interval="preserveStartEnd" minTickGap={18}/>
-            <YAxis yAxisId="kwh" tickLine={false} axisLine={false} width={40} tick={{ fontSize: 12, fill: colors.tick }} tickFormatter={value => number(value, 0)}/>
-            {electricKnown && <YAxis yAxisId="cop" orientation="right" tickLine={false} axisLine={false} width={38} tick={{ fontSize: 12, fill: colors.tick }} domain={[0, 'auto']} tickFormatter={value => number(value, 1)}/>}
-            <Tooltip formatter={(value, name) => [value == null ? '—' : `${number(value, name === t('energy.cop') ? 2 : 1)}${name === t('energy.cop') ? '' : ` ${t('energy.kwh')}`}`, name]} labelFormatter={label => label}/>
-            <Legend/>
-            <Bar yAxisId="kwh" dataKey="heatKwh" name={t('energy.chartHeat')} fill={colors.heat} radius={[3, 3, 0, 0]} maxBarSize={22}/>
-            {electricKnown && <Bar yAxisId="kwh" dataKey="electricChart" name={t('energy.chartElectric')} fill={colors.electric} radius={[3, 3, 0, 0]} maxBarSize={22}/>}
-            {electricKnown && <Line yAxisId="cop" dataKey="cop" name={t('energy.cop')} stroke={colors.cop} strokeWidth={2} dot={false} connectNulls/>}
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-    </Pane>}
-
-    {hasData && <Pane id="energy.table" title={t('energy.tableTitle')} extra={<span className="nx-muted">{t('energy.total')}: {number(totals.heatKwh, 1)} {t('energy.kwh')}{electricKnown ? ` · ${number(totals.electricKwh, 1)} ${t('energy.kwh')} · COP ${number(totals.cop, 2)}${cost != null ? ` · ${number(cost, 2)} €` : ''}` : ''}</span>} level={2} className="nx-panel" defaultOpen>
-      <div className="en-table-wrap">
-        <table className="en-table">
-          <thead><tr><th>{t('energy.tableDay')}</th><th>{t('energy.tableHeat')}</th>{splitMode ? <><th>{t('energy.tableDayKwh')}</th><th>{t('energy.tableNightKwh')}</th></> : <th>{t('energy.tableElectric')}</th>}<th>{t('energy.tableCop')}</th><th>{t('energy.tableCost')}</th><th>{t('energy.tableHours')}</th><th>{t('energy.tableOutdoor', { unit: tempUnit() })}</th></tr></thead>
-          <tbody>{rows.map(day => {
-            const splitDay = splitMode ? splitElectric(day, tariff.nightStart, tariff.nightEnd) : null;
-            return <tr key={day.day}>
-              <td>{day.day}</td>
-              <td>{number(day.heatKwh, 1)}</td>
-              {splitMode ? <><td>{number(splitDay.dayKwh, 1)}</td><td>{number(splitDay.nightKwh, 1)}</td></> : <td>{electricKnown ? number(day.electricKwh, 1) : '—'}</td>}
-              <td>{electricKnown && day.cop != null ? number(day.cop, 2) : '—'}</td>
-              <td>{electricKnown ? number(dayCost(day, tariff), 2) : '—'}</td>
-              <td>{electricKnown && day.hours != null ? number(day.hours, 1) : '—'}</td>
-              <td>{day.outdoor == null ? '—' : number(tempValue(day.outdoor), 1)}</td>
-            </tr>;
-          })}</tbody>
-        </table>
-      </div>
-      <p className="en-note">{t('energy.note')}{detail ? ` ${t('energy.detailNote')}` : ''} {t('energy.ventNote')}</p>
-    </Pane>}
+    {layout.order.map(id => <React.Fragment key={id}>{cards[id]}</React.Fragment>)}
+    <CardOrderDialog open={layout.open} onClose={layout.closeDialog} onSave={layout.save} items={cardItems} order={layout.order} defaultOrder={cardItems.map(item => item.id)} pinned={[{ title: t('energy.summary') }]} notify={ctx?.notify}/>
   </>;
 }

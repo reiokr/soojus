@@ -91,6 +91,54 @@ test('settings cards collapse and remember the state', async ({ page }) => {
   await expect(music.locator('.button-row').first()).toBeVisible();
 });
 
+test('card layout mode reorders cards and remembers it', async ({ page }) => {
+  await page.goto('/?ui=next&page=settings');
+  await page.getByRole('button', { name: 'Paiguta kaarte' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Paiguta kaarte' });
+  await expect(dialog).toBeVisible();
+  const rows = dialog.locator('.co-row:not(.pinned)');
+  await expect(rows.first()).toContainText('Üldseaded');
+
+  // Nooltega esimene kaart alla ja salvesta.
+  await rows.first().getByRole('button', { name: 'Liiguta alla' }).click();
+  await expect(rows.first()).toContainText('Keel');
+  await dialog.getByRole('button', { name: 'Salvesta' }).click();
+  await expect(page.locator('.pane-heading b').first()).toHaveText('Keel');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('soojus.cardOrder.settings'))[0])).toBe('settings.language');
+
+  // Järjekord jääb ka pärast lehe uuestilaadimist.
+  await page.reload();
+  await expect(page.locator('.pane-heading b').first()).toHaveText('Keel');
+
+  // Tühista ei muuda salvestatud järjekorda.
+  await page.getByRole('button', { name: 'Paiguta kaarte' }).click();
+  await rows.first().getByRole('button', { name: 'Liiguta alla' }).click();
+  await dialog.getByRole('button', { name: 'Tühista' }).click();
+  await expect(page.locator('.pane-heading b').first()).toHaveText('Keel');
+
+  // Vaikejärjestuse taastamine.
+  await page.getByRole('button', { name: 'Paiguta kaarte' }).click();
+  await dialog.getByRole('button', { name: 'Taasta vaikejärjestus' }).click();
+  await dialog.getByRole('button', { name: 'Salvesta' }).click();
+  await expect(page.locator('.pane-heading b').first()).toHaveText('Üldseaded');
+});
+
+test('card layout mode supports drag and drop', async ({ page }) => {
+  await page.goto('/?ui=next&page=settings');
+  await page.getByRole('button', { name: 'Paiguta kaarte' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Paiguta kaarte' });
+  const rows = dialog.locator('.co-row:not(.pinned)');
+  const grip = await rows.nth(0).locator('.co-row-title').boundingBox();
+  const second = await rows.nth(1).boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, second.y + second.height * 0.9, { steps: 10 });
+  await page.mouse.up();
+  await expect(rows.first()).toContainText('Keel');
+  await dialog.getByRole('button', { name: 'Salvesta' }).click();
+  await expect(page.locator('.pane-heading b').first()).toHaveText('Keel');
+});
+
 test('backup panel renders in both interfaces', async ({ page }) => {
   await page.goto('/?ui=classic&page=settings');
   await expect(page.getByRole('heading', { name: 'Varukoopia ja taastamine' })).toBeVisible();

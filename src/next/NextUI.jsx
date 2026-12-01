@@ -13,6 +13,7 @@ import SettingsPage from '../settings.jsx';
 import { VentilationPage } from '../ventilation.jsx';
 import { Empty, Button } from '../ui.jsx';
 import { Pane } from '../collapse.jsx';
+import { CardOrderDialog, CardOrderTrigger, useCardOrder } from '../card-order.jsx';
 import GeneralSettings from '../general-settings.jsx';
 import DhwCycles from './dhw-cycles.jsx';
 const EnergyPage = lazy(() => import('./energy.jsx'));
@@ -149,7 +150,34 @@ function Overview({ ctx }) {
   const day = useDay(selection, tick, hasState);
   const { notes, hide } = usePlanNotes(ctx), shownNotes = notes.filter(n => !n.hidden);
   const dT = m.supply?.value != null && m.returnT?.value != null ? Number(m.supply.value) - Number(m.returnT.value) : null;
+  const cardIds = ['overview.diagnostics', 'overview.today', 'overview.trend', ...(favorites.length ? ['overview.favorites'] : [])];
+  const layout = useCardOrder('overview', cardIds);
+
+  const diagnosticsCard = <SystemDiagnostics ctx={ctx} m={m} state={state}/>;
+  const todayCard = <section className="nx-panel nx-today">
+    <div className="nx-panel-head"><h2>{t('overview.today')}</h2>{day && day.coverage < .9 && <span className="nx-muted">{t('overview.coverage', { percent: Math.round(day.coverage * 100) })}</span>}</div>
+    {hasState ? day ? <>
+      <div className="nx-stats">
+        <Stat icon={Timer} label={t('overview.pumpWorked')} value={formatDuration(day.runMs)} note={day.coverage < .9 ? t('overview.atLeast') : undefined}/>
+        <Stat icon={Repeat2} label={t('overview.hwCycles')} value={number(day.hwCycles, 0)} note={day.hwMs ? t('overview.total', { duration: formatDuration(day.hwMs) }) : undefined}/>
+        <Stat icon={Flame} label={t('overview.heating')} value={formatDuration(day.heatMs)}/>
+        <Stat icon={ArrowUpDown} label={t('overview.delta')} value={dT == null ? '—' : `${number(dT, 1)} K`} note={t('overview.now')}/>
+      </div>
+      <DayStrip day={day}/>
+    </> : <p className="nx-muted">Laadin ööpäeva kokkuvõtet…</p> : <p className="nx-muted">Ööpäeva kokkuvõte on praegu saadaval ainult mudelile WZSV 92H3M.</p>}
+  </section>;
+  const trendCard = <Trend ctx={ctx}/>;
+  const favoritesCard = favorites.length > 0 ? <section className="nx-panel"><div className="nx-panel-head"><h2>{t('overview.favorites')}</h2></div><div className="nx-tiles">{points.filter(p => favorites.includes(`${selection}:${p.parameterId}`)).map(p => <Tile key={p.parameterId} point={p}/>)}</div></section> : null;
+  const cards = { 'overview.diagnostics': diagnosticsCard, 'overview.today': todayCard, 'overview.trend': trendCard, 'overview.favorites': favoritesCard };
+  const cardItems = [
+    { id: 'overview.diagnostics', title: t('diag.title') },
+    { id: 'overview.today', title: t('overview.today') },
+    { id: 'overview.trend', title: t('overview.trend') },
+    ...(favorites.length ? [{ id: 'overview.favorites', title: t('overview.favorites') }] : [])
+  ];
+
   return <>
+    <CardOrderTrigger onClick={layout.openDialog}/>
     <section className="nx-hero">
       {shownNotes.length > 0 ? <ul className="nx-notes">{shownNotes.map((n, i) => <li key={n.id ?? i} className={n.tone}><AlertCircle size={16}/><span>{n.text}</span><button type="button" className="nx-link nx-dismiss" onClick={() => hide(n)} aria-label={n.custom ? t('overview.hideError') : t('overview.hideNote', { text: n.text })}>{t('overview.hide')}</button>{n.action && <button type="button" className="nx-link" onClick={() => ctx.navigate(n.action[1])}>{n.action[0]} <ArrowRight size={13}/></button>}</li>)}</ul> : notes.length === 0 && <AllGood text={t('overview.allgood')}/>}
     </section>
@@ -157,22 +185,9 @@ function Overview({ ctx }) {
     {ctx.visuals === 'off'
       ? <Suspense fallback={<section className="nx-panel"><div className="nx-skeleton"><i/></div></section>}><HomeSummary ctx={ctx}/></Suspense>
       : <Suspense fallback={<section className="nx-panel"><div className="nx-skeleton"><i/></div></section>}><LiveHome ctx={ctx} embedded/></Suspense>}
-    <SystemDiagnostics ctx={ctx} m={m} state={state}/>
-    <section className="nx-panel nx-today">
-      <div className="nx-panel-head"><h2>{t('overview.today')}</h2>{day && day.coverage < .9 && <span className="nx-muted">{t('overview.coverage', { percent: Math.round(day.coverage * 100) })}</span>}</div>
-      {hasState ? day ? <>
-        <div className="nx-stats">
-          <Stat icon={Timer} label={t('overview.pumpWorked')} value={formatDuration(day.runMs)} note={day.coverage < .9 ? t('overview.atLeast') : undefined}/>
-          <Stat icon={Repeat2} label={t('overview.hwCycles')} value={number(day.hwCycles, 0)} note={day.hwMs ? t('overview.total', { duration: formatDuration(day.hwMs) }) : undefined}/>
-          <Stat icon={Flame} label={t('overview.heating')} value={formatDuration(day.heatMs)}/>
-          <Stat icon={ArrowUpDown} label={t('overview.delta')} value={dT == null ? '—' : `${number(dT, 1)} K`} note={t('overview.now')}/>
-        </div>
-        <DayStrip day={day}/>
-      </> : <p className="nx-muted">Laadin ööpäeva kokkuvõtet…</p> : <p className="nx-muted">Ööpäeva kokkuvõte on praegu saadaval ainult mudelile WZSV 92H3M.</p>}
-    </section>
     </div>
-    <Trend ctx={ctx}/>
-    {favorites.length > 0 && <section className="nx-panel"><div className="nx-panel-head"><h2>{t('overview.favorites')}</h2></div><div className="nx-tiles">{points.filter(p => favorites.includes(`${selection}:${p.parameterId}`)).map(p => <Tile key={p.parameterId} point={p}/>)}</div></section>}
+    {layout.order.map(id => <React.Fragment key={id}>{cards[id]}</React.Fragment>)}
+    <CardOrderDialog open={layout.open} onClose={layout.closeDialog} onSave={layout.save} items={cardItems} order={layout.order} defaultOrder={cardItems.map(item => item.id)} pinned={[{ title: t('layout.pinnedHome') }]} notify={ctx.notify}/>
   </>;
 }
 
@@ -188,6 +203,8 @@ function ErrorAnalysis({ ctx }) {
     }).catch(e => { if (live) setError(e.message); });
     return () => { live = false; };
   }, [days]);
+  const hasContext = Boolean(data?.compare?.some(item => item.code === code));
+  const layout = useCardOrder('analysis', [...(hasContext ? ['analysis.context'] : []), 'analysis.errors', 'analysis.report']);
   const period = <div className="segmented" role="group" aria-label={t('an.period')}>{[[30, t('an.d30')], [90, t('an.d90')], [365, t('an.d365')]].map(([v, l]) => <button key={v} type="button" className={days === v ? 'selected' : ''} aria-pressed={days === v} onClick={() => setDays(v)}>{l}</button>)}</div>;
   if (error) return <section className="nx-panel"><div className="nx-panel-head"><h2>{t('an.title')}</h2>{period}</div><p className="nx-warn"><AlertCircle size={15}/>{error}</p></section>;
   if (!data) return <div className="nx-skeleton" aria-label={t('an.loading')}><i/><i/><i/></div>;
@@ -221,7 +238,55 @@ function ErrorAnalysis({ ctx }) {
     w.document.write(reportDoc); w.document.close(); w.focus(); w.print();
   };
   const emailReport = () => { window.location.href = `mailto:?subject=${encodeURIComponent(t('an.emailSubject'))}&body=${encodeURIComponent(reportText)}`; };
+  const contextCard = <Pane id="analysis.context" title={t('an.contextTitle')} extra={<span className="nx-muted">{t('an.contextMeta')}</span>} level={2} className="nx-panel" defaultOpen>
+  <div className="an-scroll">
+  <table className="an-table an-compare">
+    <thead><tr><th>{t('an.colParam')}</th><th>{t('an.colError')}</th><th>{t('an.colBase')}</th><th>{t('an.colDelta')}</th></tr></thead>
+    <tbody>{data.params.map(p => {
+      const v = cmp.params[p.id]; if (!v) return null;
+      const d = v.base == null ? null : v.error - v.base;
+      return <tr key={p.id}><td>{p.label}</td><td className="num">{number(v.error, 1)} {p.unit}</td><td className="num">{v.base == null ? '—' : `${number(v.base, 1)} ${p.unit}`}</td><td className="num an-delta">{d == null ? '—' : `${d > 0 ? '+' : ''}${number(d, 1)} ${p.unit}`}</td></tr>;
+    })}</tbody>
+  </table>
+  </div>
+  <p className="an-note">{t('an.note', { count: cmpN })}</p>
+</Pane>;
+  const errorsCard = <Pane id="analysis.errors" title={t('an.errorsTitle')} extra={<span className="nx-muted">{t('an.errorsMeta', { count: data.errors.length })}</span>} level={2} className="nx-panel" defaultOpen>
+  <div className="an-scroll">
+    <table className="an-table">
+      <thead><tr><th>{t('an.colTime')}</th><th>{t('an.colCode')}</th><th>{t('an.colMode')}</th><th>{t('an.colBrine')}</th><th>{t('an.colSpread')}</th><th>{t('an.colSuction')}</th><th>{t('an.colLow')}</th><th>{t('an.colHigh')}</th><th>{t('an.colPower')}</th><th>{t('an.colOutdoor')}</th></tr></thead>
+      <tbody>{data.errors.map(e => <tr key={`${e.time}-${e.code}`} className={e.code === code ? 'sel' : ''}>
+        <td>{anDate(e.time)}</td><td><b>{e.code}</b></td><td>{e.mode ? enumText(e.mode) : '—'}</td>
+        <td className="num">{e.ctx.brine_in == null ? '—' : number(e.ctx.brine_in, 1)}</td>
+        <td className="num">{e.ctx.brine_spread == null ? '—' : number(e.ctx.brine_spread, 1)}</td>
+        <td className="num">{e.ctx.suction_comp == null ? '—' : number(e.ctx.suction_comp, 1)}</td>
+        <td className="num">{e.ctx.pressure_low == null ? '—' : number(e.ctx.pressure_low, 2)}</td>
+        <td className="num">{e.ctx.pressure_high == null ? '—' : number(e.ctx.pressure_high, 2)}</td>
+        <td className="num">{e.ctx['21'] == null ? '—' : number(e.ctx['21'], 2)}</td>
+        <td className="num">{e.ctx['5'] == null ? '—' : number(e.ctx['5'], 1)}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>
+</Pane>;
+  const reportCard = <Pane id="analysis.report" title={t('an.reportTitle')} extra={<span className="nx-muted">{t('an.reportMeta')}</span>} level={2} className="nx-panel" defaultOpen>
+  <div className="an-paper" dangerouslySetInnerHTML={{ __html: reportHtml }}/>
+  <label className="an-notes-field"><span>{t('an.notesLabel')}</span><textarea className="an-notes" value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder={t('an.notesPlaceholder')}/></label>
+  <div className="an-actions">
+    <button type="button" className="nx-edit" onClick={copyReport}>{t('an.copy')}</button>
+    <button type="button" className="nx-edit" onClick={downloadReport}>{t('an.download')}</button>
+    <button type="button" className="nx-edit" onClick={printReport}>{t('an.print')}</button>
+    <button type="button" className="nx-edit" onClick={emailReport}>{t('an.email')}</button>
+  </div>
+</Pane>;
+  const cards = { 'analysis.context': cmp ? contextCard : null, 'analysis.errors': errorsCard, 'analysis.report': reportCard };
+  const cardItems = [
+    ...(cmp ? [{ id: 'analysis.context', title: t('an.contextTitle') }] : []),
+    { id: 'analysis.errors', title: t('an.errorsTitle') },
+    { id: 'analysis.report', title: t('an.reportTitle') }
+  ];
+
   return <>
+    <CardOrderTrigger onClick={layout.openDialog}/>
     <section className="nx-panel">
       <div className="nx-panel-head"><h2>{t('an.summary')}</h2>{period}</div>
       {total === 0 ? <p className="nx-muted">{t('an.none')}</p> : <>
@@ -233,46 +298,9 @@ function ErrorAnalysis({ ctx }) {
         <div className="an-axis"><span>{series[0]?.day}</span><span>{series.at(-1)?.day}</span></div>
       </>}
     </section>
-    {cmp && <Pane id="analysis.context" title={t('an.contextTitle')} extra={<span className="nx-muted">{t('an.contextMeta')}</span>} level={2} className="nx-panel" defaultOpen>
-      <div className="an-scroll">
-      <table className="an-table an-compare">
-        <thead><tr><th>{t('an.colParam')}</th><th>{t('an.colError')}</th><th>{t('an.colBase')}</th><th>{t('an.colDelta')}</th></tr></thead>
-        <tbody>{data.params.map(p => {
-          const v = cmp.params[p.id]; if (!v) return null;
-          const d = v.base == null ? null : v.error - v.base;
-          return <tr key={p.id}><td>{p.label}</td><td className="num">{number(v.error, 1)} {p.unit}</td><td className="num">{v.base == null ? '—' : `${number(v.base, 1)} ${p.unit}`}</td><td className="num an-delta">{d == null ? '—' : `${d > 0 ? '+' : ''}${number(d, 1)} ${p.unit}`}</td></tr>;
-        })}</tbody>
-      </table>
-      </div>
-      <p className="an-note">{t('an.note', { count: cmpN })}</p>
-    </Pane>}
-    <Pane id="analysis.errors" title={t('an.errorsTitle')} extra={<span className="nx-muted">{t('an.errorsMeta', { count: data.errors.length })}</span>} level={2} className="nx-panel" defaultOpen>
-      <div className="an-scroll">
-        <table className="an-table">
-          <thead><tr><th>{t('an.colTime')}</th><th>{t('an.colCode')}</th><th>{t('an.colMode')}</th><th>{t('an.colBrine')}</th><th>{t('an.colSpread')}</th><th>{t('an.colSuction')}</th><th>{t('an.colLow')}</th><th>{t('an.colHigh')}</th><th>{t('an.colPower')}</th><th>{t('an.colOutdoor')}</th></tr></thead>
-          <tbody>{data.errors.map(e => <tr key={`${e.time}-${e.code}`} className={e.code === code ? 'sel' : ''}>
-            <td>{anDate(e.time)}</td><td><b>{e.code}</b></td><td>{e.mode ? enumText(e.mode) : '—'}</td>
-            <td className="num">{e.ctx.brine_in == null ? '—' : number(e.ctx.brine_in, 1)}</td>
-            <td className="num">{e.ctx.brine_spread == null ? '—' : number(e.ctx.brine_spread, 1)}</td>
-            <td className="num">{e.ctx.suction_comp == null ? '—' : number(e.ctx.suction_comp, 1)}</td>
-            <td className="num">{e.ctx.pressure_low == null ? '—' : number(e.ctx.pressure_low, 2)}</td>
-            <td className="num">{e.ctx.pressure_high == null ? '—' : number(e.ctx.pressure_high, 2)}</td>
-            <td className="num">{e.ctx['21'] == null ? '—' : number(e.ctx['21'], 2)}</td>
-            <td className="num">{e.ctx['5'] == null ? '—' : number(e.ctx['5'], 1)}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>
-    </Pane>
-    <Pane id="analysis.report" title={t('an.reportTitle')} extra={<span className="nx-muted">{t('an.reportMeta')}</span>} level={2} className="nx-panel" defaultOpen>
-      <div className="an-paper" dangerouslySetInnerHTML={{ __html: reportHtml }}/>
-      <label className="an-notes-field"><span>{t('an.notesLabel')}</span><textarea className="an-notes" value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder={t('an.notesPlaceholder')}/></label>
-      <div className="an-actions">
-        <button type="button" className="nx-edit" onClick={copyReport}>{t('an.copy')}</button>
-        <button type="button" className="nx-edit" onClick={downloadReport}>{t('an.download')}</button>
-        <button type="button" className="nx-edit" onClick={printReport}>{t('an.print')}</button>
-        <button type="button" className="nx-edit" onClick={emailReport}>{t('an.email')}</button>
-      </div>
-    </Pane>
+
+    {layout.order.map(id => <React.Fragment key={id}>{cards[id]}</React.Fragment>)}
+    <CardOrderDialog open={layout.open} onClose={layout.closeDialog} onSave={layout.save} items={cardItems} order={layout.order} defaultOrder={cardItems.map(item => item.id)} pinned={[{ title: t('an.summary') }]} notify={ctx?.notify}/>
   </>;
 }
 
@@ -421,26 +449,41 @@ function Control({ ctx, water }) {
     if (m.buffer) qById[m.buffer.parameterId] = bufferQuality(m.buffer.value, m.returnTarget?.value);
     if (m.returnTarget) qById[m.returnTarget.parameterId] = { key: 'key', label: t('control.setpoint') };
   }
+  const pageId = water ? 'water' : 'heat';
+  const cardIds = [`${pageId}.overview`, `${pageId}.trend`, ...(water ? [`${pageId}.legionella`] : []), `${pageId}.settings`, ...(water ? [`${pageId}.cycles`] : [])];
+  const layout = useCardOrder(pageId, cardIds);
+  const overviewCard = <>{ctx.visuals === 'off' && <p className="nx-plan-summary">{stateSentence(state, Boolean(online))}</p>}
+<div className={`nx-split${ctx.visuals === 'off' ? ' is-single' : ''}`}>
+  {ctx.visuals !== 'off' && <section className="nx-panel nx-plan-card small nx-a-plan">
+    <HousePlan view={water ? 'water' : 'heat'} {...m} power={power == null ? m.power : { ...(m.power || {}), value: power }} state={state} onOpen={ctx.navigate}/>
+  </section>}
+  {(readings.length > 0 || extra.length > 0) && <section className="nx-panel nx-a-read"><div className="nx-panel-head"><h2>{t('control.readings')}</h2><span className="nx-muted">{t('control.deviceReadings')}</span></div><div className="nx-tiles">{extra.map(e => <div key={e.label} className={`nx-tile ${e.quality?.key || ''}`}><small>{e.label}</small><b>{e.value}</b>{e.quality && <span className="nx-tile-state">{e.quality.label}</span>}<em>{t('overview.now')}</em></div>)}{readings.map(p => <Tile key={p.parameterId} point={p} quality={qById[p.parameterId]}/>)}</div></section>}
+</div></>;
+  const trendCard = <Trend ctx={ctx} initial={water ? 'water' : 'heat'}/>;
+  const legionellaCard = water ? <LegionellaPanel notify={ctx.notify}/> : null;
+  const settingsCard = <Pane id={`${water ? 'water' : 'heat'}.settings`} title={t('control.settings')} subtitle={open => open ? t('control.settingsOpenHint') : t('control.settingsClosedHint')} level={2} className="nx-panel nx-settings-panel">
+    <ul className="nx-rows">
+      {writable.map(p => <li key={p.parameterId}><div><b>{p.label}</b><small>{hintText(p)}</small></div><strong>{valueText(p)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'point', point: p })} aria-label={t('control.editAria', { label: p.label })}><Pencil size={15}/>{t('control.edit')}</button></li>)}
+      {!water && categories['sh-smartMode'] && <li><div><b>{t('control.homeMode')}</b><small>{t('control.homeModeHint')}</small></div><strong>{enumText(mode)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'mode', mode })} aria-label={t('control.editHomeAria')}><Pencil size={15}/>{t('control.edit')}</button></li>}
+      {waterZones.map(z => <li key={z.zoneId}><div><b>{zoneLabel(z.name)}</b><small>{z.commandOnly ? t('control.zoneOnlyCommands') : t('control.zoneNow', { temp: `${number(z.temperature)} °${z.isCelsius ? 'C' : 'F'}` })}</small></div><strong>{enumText(z.mode)}{!z.commandOnly && z.setpointHeat != null ? ` · ${t('control.zoneSetpoint', { temp: number(z.setpointHeat) })}` : ''}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'zone', zone: z })} aria-label={t('control.editZoneAria', { name: z.name })}><Pencil size={15}/>{t('control.edit')}</button></li>)}
+    </ul>
+    {!writable.length && !waterZones.length && <p className="nx-muted">{t('control.noSettings')}</p>}
+    {water && errors.zones && <p className="nx-warn"><AlertCircle size={15}/>{t('control.zonesError', { error: errors.zones })}</p>}
+</Pane>;
+  const cyclesCard = water ? <DhwCycles ctx={ctx}/> : null;
+  const cards = { [`${pageId}.overview`]: overviewCard, [`${pageId}.trend`]: trendCard, [`${pageId}.legionella`]: legionellaCard, [`${pageId}.settings`]: settingsCard, [`${pageId}.cycles`]: cyclesCard };
+  const cardItems = [
+    { id: `${pageId}.overview`, title: t('layout.planAndReadings'), detail: t('layout.pairDetail') },
+    { id: `${pageId}.trend`, title: t('overview.trend') },
+    ...(water ? [{ id: `${pageId}.legionella`, title: t('legionella.title') }] : []),
+    { id: `${pageId}.settings`, title: t('control.settings') },
+    ...(water ? [{ id: `${pageId}.cycles`, title: t('dhw.title') }] : [])
+  ];
+
   return <>
-    {ctx.visuals === 'off' && <p className="nx-plan-summary">{stateSentence(state, Boolean(online))}</p>}
-    <div className={`nx-split${ctx.visuals === 'off' ? ' is-single' : ''}`}>
-      {ctx.visuals !== 'off' && <section className="nx-panel nx-plan-card small nx-a-plan">
-        <HousePlan view={water ? 'water' : 'heat'} {...m} power={power == null ? m.power : { ...(m.power || {}), value: power }} state={state} onOpen={ctx.navigate}/>
-      </section>}
-      {(readings.length > 0 || extra.length > 0) && <section className="nx-panel nx-a-read"><div className="nx-panel-head"><h2>{t('control.readings')}</h2><span className="nx-muted">{t('control.deviceReadings')}</span></div><div className="nx-tiles">{extra.map(e => <div key={e.label} className={`nx-tile ${e.quality?.key || ''}`}><small>{e.label}</small><b>{e.value}</b>{e.quality && <span className="nx-tile-state">{e.quality.label}</span>}<em>{t('overview.now')}</em></div>)}{readings.map(p => <Tile key={p.parameterId} point={p} quality={qById[p.parameterId]}/>)}</div></section>}
-    </div>
-    <Trend ctx={ctx} initial={water ? 'water' : 'heat'}/>
-    {water && <LegionellaPanel notify={ctx.notify}/>}
-    <Pane id={`${water ? 'water' : 'heat'}.settings`} title={t('control.settings')} subtitle={open => open ? t('control.settingsOpenHint') : t('control.settingsClosedHint')} level={2} className="nx-panel nx-settings-panel">
-        <ul className="nx-rows">
-          {writable.map(p => <li key={p.parameterId}><div><b>{p.label}</b><small>{hintText(p)}</small></div><strong>{valueText(p)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'point', point: p })} aria-label={t('control.editAria', { label: p.label })}><Pencil size={15}/>{t('control.edit')}</button></li>)}
-          {!water && categories['sh-smartMode'] && <li><div><b>{t('control.homeMode')}</b><small>{t('control.homeModeHint')}</small></div><strong>{enumText(mode)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'mode', mode })} aria-label={t('control.editHomeAria')}><Pencil size={15}/>{t('control.edit')}</button></li>}
-          {waterZones.map(z => <li key={z.zoneId}><div><b>{zoneLabel(z.name)}</b><small>{z.commandOnly ? t('control.zoneOnlyCommands') : t('control.zoneNow', { temp: `${number(z.temperature)} °${z.isCelsius ? 'C' : 'F'}` })}</small></div><strong>{enumText(z.mode)}{!z.commandOnly && z.setpointHeat != null ? ` · ${t('control.zoneSetpoint', { temp: number(z.setpointHeat) })}` : ''}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'zone', zone: z })} aria-label={t('control.editZoneAria', { name: z.name })}><Pencil size={15}/>{t('control.edit')}</button></li>)}
-        </ul>
-        {!writable.length && !waterZones.length && <p className="nx-muted">{t('control.noSettings')}</p>}
-        {water && errors.zones && <p className="nx-warn"><AlertCircle size={15}/>{t('control.zonesError', { error: errors.zones })}</p>}
-    </Pane>
-    {water && <DhwCycles ctx={ctx}/>}
+    <CardOrderTrigger onClick={layout.openDialog}/>
+    {layout.order.map(id => <React.Fragment key={id}>{cards[id]}</React.Fragment>)}
+    <CardOrderDialog open={layout.open} onClose={layout.closeDialog} onSave={layout.save} items={cardItems} order={layout.order} defaultOrder={cardItems.map(item => item.id)} notify={ctx.notify}/>
   </>;
 }
 

@@ -66,6 +66,16 @@ Osa kaarte saab pealkirja klõpsates kokku klappida, et leht oleks lühem. Avatu
 - **Vigade analüüs:** *Raport tehnikule*, *Vigade loend* ja *Vea kontekst* (kokkuvõte jääb alati avatuks).
 - **Seaded ja ühendus:** kõik kaardid – *Üldseaded*, *Keel*, *Muusika*, *Nutikad teavitused*, *Varukoopia ja taastamine*, *Asukoht ja ilm*, *Soojuspumba kohtvõrguliides*, *myUplinki ühendus*, *Ühendamise juhend*, *Kohalik andmelogi* ja *Muudatuste ajalugu*. *Üldseaded* ja *Keel* on esimesed; muusika, teavitused, varukoopia ning asukoht ja ilm tulevad nende järel.
 
+### Kaartide paigutus
+
+Lehtedel, kus on kaarte, on paremal ülal nupp **Paiguta kaarte**. See avab dialoogi, kus on ainult kaartide pealkirjad: ridu saab lohistada või liigutada nooltega ning alles **Salvesta** järel muutub lehe järjekord. **Tühista** jätab kõik endiseks ja **Taasta vaikejärjestus** paneb vaikejärjekorra tagasi (jõustub samuti salvestamisel).
+
+- Järjekord salvestub brauserisse lehe kaupa (`localStorage` võtmed `soojus.cardOrder.settings`, `soojus.cardOrder.energy`, `soojus.cardOrder.analysis`, `soojus.cardOrder.overview`, `soojus.cardOrder.water` ja `soojus.cardOrder.heat`).
+- **Kinnitatud** kaardid on nimekirjas lukuga ega liigu: Kodu lehel elav vaade ja teated, Energia ja Vigade analüüsi kokkuvõtted. Kodu lehel jäävad seega animatsioonid alati esimeseks.
+- Kahe veeru plokid liiguvad ühe tervikuna: *myUplinki ühendus + Ühendamise juhend* seadetes ning *Maja plaan ja näidud* Kütte/Tarbevee lehel.
+- Režiim on saadaval uues liideses; seadete leht on mõlemas liideses ühine, seega seal töötab see ka klassikalises vaates. *Minu seade*, *Küttekõver*, *Kõik parameetrid*, *Ventilatsioon*, *Teavitused* ja *Elav kodu* jäävad puutumata.
+- Uued kaardid (nt andmetega ilmuva prognoosi või konteksti kaart) lisanduvad salvestatud järjekorra lõppu; kui järjekorda pole veel salvestatud, järgitakse vaikejärjekorda.
+
 ### Elav kodu
 
 Uue liidese menüüs *Veel → Elav kodu* (aadress `?page=live`) on atmosfääriline animeeritud vaade, mida joonistab canvas ilma lisateegita (`src/next/live/`). Sama vaade on lühemalt ka Kodu lehe sees (nupp *Demo ja ilmaprognoos* viib täisvaatesse).
