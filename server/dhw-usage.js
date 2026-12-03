@@ -142,3 +142,45 @@ export function analyzeDhwUsage(rows, { days = 30, now = Date.now() } = {}) {
     points: matrix.points
   };
 }
+
+const parseWindowTime = value => {
+  if (Number.isInteger(value) && value >= 0 && value <= 86399) return value;
+  if (typeof value !== 'string' || !/^\d{1,2}:\d{2}$/.test(value)) return null;
+  const [hours, minutes] = value.split(':').map(Number);
+  return hours > 23 || minutes > 59 ? null : hours * 3600 + minutes * 60;
+};
+const windowHours = window => {
+  const start = parseWindowTime(window?.start ?? window?.startSec), end = parseWindowTime(window?.end ?? window?.endSec);
+  return start == null || end == null || start === end ? null : { start: start / 3600, end: end / 3600 };
+};
+export function scheduleCoverage(usage, program, schedule) {
+  if (!usage?.matrix?.events || !schedule) return null;
+  const windowsForDay = day => {
+    if (program === 0) return schedule.week || [];
+    if (program === 1) return day >= 1 && day <= 5 ? schedule.weekdays || [] : schedule.weekend || [];
+    return schedule.days?.find(item => item.day === day)?.windows || [];
+  };
+  let total = 0, covered = 0;
+  for (let day = 0; day < 7; day++) {
+    const windows = windowsForDay(day).map(windowHours).filter(Boolean);
+    for (let hour = 0; hour < 24; hour++) {
+      const events = usage.matrix.events[day][hour];
+      total += events;
+      if (!events) continue;
+      const inside = windows.some(window => window.start < window.end ? hour >= window.start && hour < window.end : hour >= window.start || hour < window.end);
+      if (inside) covered += events;
+    }
+  }
+  return total ? covered / total : null;
+}
+
+// Triiv: kas viimase 14 päeva muster mahub enam praegusesse ajakavasse ja kas
+// värske soovitus parandaks seda selgelt. Künnised on meelega tagasihoidlikud.
+export function detectPatternChange({ baselineCoverage, recent, currentProgram, currentSchedule, minEvents = 20, minCoverage = 0.8, minDrop = 0.10, minGain = 0.08 } = {}) {
+  if (!recent || recent.events < minEvents || recent.coverage < minCoverage || baselineCoverage == null) return { changed: false, recentCoverage: null, suggestedCoverage: null, baselineCoverage };
+  if (!currentSchedule) return { changed: false, recentCoverage: null, suggestedCoverage: null, baselineCoverage };
+  const recentCoverage = scheduleCoverage(recent, currentProgram, currentSchedule);
+  const suggestedCoverage = scheduleCoverage(recent, 1, recent.suggested?.schedule);
+  const changed = recentCoverage != null && suggestedCoverage != null && baselineCoverage - recentCoverage >= minDrop && suggestedCoverage - recentCoverage >= minGain;
+  return { changed, recentCoverage, suggestedCoverage, baselineCoverage, events: recent.events, coverage: recent.coverage };
+}

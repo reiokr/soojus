@@ -107,6 +107,12 @@ function usePlanNotes(ctx) {
   if (errors.notices) notes.push({ id: 'notices', sig: 'unavailable', tone: 'warn', text: t('overview.noticesUnavailable') });
   else if (activeNotices.length) notes.push({ id: 'notices', sig: String(activeNotices.length), tone: 'warn', text: t('overview.activeNotices', { count: activeNotices.length }), action: [t('overview.view'), 'alarms'] });
   if (stale) notes.push({ id: 'stale', sig: 'stale', tone: 'warn', text: t('overview.stale') });
+  const usageNotice = ctx.lux?.view?.usageNotice;
+  const dismissUsageNotice = async () => {
+    try { await api('/dhw/notice/ack', { method: 'POST', body: '{}' }); ctx.lux?.reload?.(); }
+    catch (e) { ctx.notify?.(e.message, true); }
+  };
+  if (usageNotice) notes.push({ custom: true, dismiss: dismissUsageNotice, tone: 'info', text: t('overview.usagePattern', { recent: Math.round((usageNotice.recentCoverage ?? 0) * 100), baseline: Math.round((usageNotice.baselineCoverage ?? 0) * 100) }), action: [t('overview.view'), 'water'] });
   const lastError = ctx.lux?.view?.errors?.[0];
   const errorAcked = lastError && ctx.lux.view.errorsAck && Date.parse(lastError.time) <= Date.parse(ctx.lux.view.errorsAck);
   const hideError = async () => { try { ctx.lux.setView(await api('/luxtronik/errors/ack', { method: 'POST', body: '{}' })); } catch (e) { ctx.notify?.(e.message, true); } };

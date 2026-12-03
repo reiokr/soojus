@@ -111,6 +111,7 @@ export default {
     subscriptionExpired: '{name} has expired.',
     hideError: 'Hide this error note (the log stays in Settings)', hideNote: 'Hide note: {text}',
     hide: 'Hide', show: 'Show', hidden: 'hidden', view: 'View',
+    usagePattern: 'DHW usage pattern has changed – the current schedule covers {recent}% of draws (was {baseline}% when applied). Review the new suggestion.',
     today: 'Last 24 hours', coverage: 'Data covers {percent}% of the time',
     atLeast: 'at least',
     pumpWorked: 'Pump ran', hwCycles: 'Hot water cycles', total: 'total {duration}',
@@ -695,7 +696,11 @@ export default {
     adminMissing: 'Changing requires the server administrator password.',
     circMissing: 'The local Luxtronik connection is required to apply the circulation schedule.',
     confirmTitle: 'Confirm suggested schedule', confirmBody: 'This applies the 5+2 program: {windows}. A backup is made before writing.',
-    applied: 'Suggested schedule applied.'
+    applied: 'Suggested schedule applied.',
+    noticeTitle: 'DHW usage pattern has changed',
+    noticeBody: 'Over the last {days} days the current schedule covers {recent}% of draws; when the schedule was applied coverage was {baseline}%. The new suggestion would cover {suggested}%.',
+    noticeReview: 'Review suggestion', noticeDismiss: 'Dismiss notice',
+    noticeDismissed: 'Notice dismissed. A new notice appears only when the pattern changes significantly again.'
   },
   curve: {
     title: 'Heating curve', summary: 'Summary', chartTitle: 'Curve and operating points', period: 'Period', loading: 'Loading the heating curve…',

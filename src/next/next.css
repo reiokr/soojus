@@ -423,6 +423,9 @@ html[data-ui="next"] body {
 .nx-notes li span {
   flex: 1;
 }
+.nx-notes li.info {
+  border-left-color: var(--nx-water);
+}
 .nx-allgood {
   display: inline-flex;
   align-items: center;
@@ -3497,6 +3500,12 @@ html[data-theme="dark"] .en-tip::after { border-top-color: #e9eef3; }
 
 /* Tarbevee kasutuse muster */
 .usage-summary { display: flex; align-items: center; gap: 6px 18px; flex-wrap: wrap; margin: 2px 0 10px; color: var(--muted); font-size: 12.5px; }
+.usage-drift { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 11px 13px; border: 1px solid color-mix(in srgb, var(--nx-water) 42%, var(--nx-line)); border-left: 4px solid var(--nx-water); border-radius: 6px; background: color-mix(in srgb, var(--nx-water) 7%, var(--surface)); font-size: 12.5px; line-height: 1.55; }
+.usage-drift > svg { flex-shrink: 0; margin-top: 2px; color: var(--nx-water); }
+.usage-drift > div { flex: 1 1 260px; min-width: 0; }
+.usage-drift b { display: block; margin-bottom: 2px; }
+.usage-drift p { margin: 0; color: var(--muted); }
+.usage-drift .nx-link { white-space: nowrap; }
 .usage-summary b { color: var(--nx-ink); font-size: 14px; }
 .usage-good { color: var(--nx-ok); font-weight: 600; }
 .usage-legend { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin: 2px 0 8px; color: var(--muted); font-size: 11px; }

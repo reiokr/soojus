@@ -111,6 +111,7 @@ export default {
     subscriptionExpired: '{name} on aegunud.',
     hideError: 'Peida see veateade (logi jääb Seadetesse)', hideNote: 'Peida teade: {text}',
     hide: 'Peida', show: 'Näita', hidden: 'peidetud', view: 'Vaata',
+    usagePattern: 'Tarbimismuster on muutunud – praegune ajakava katab {recent}% tõmmetest (rakendamisel {baseline}%). Vaata uut soovitust.',
     today: 'Viimased 24 tundi', coverage: 'Andmeid on {percent}% ajast',
     atLeast: 'vähemalt',
     pumpWorked: 'Pump töötas', hwCycles: 'Tarbevee tsükleid', total: 'kokku {duration}',
@@ -695,7 +696,11 @@ export default {
     adminMissing: 'Muutmiseks on vaja serveri administraatori parooli.',
     circMissing: 'Tsirkulatsiooni ajakava muutmiseks peab Luxtroniku ühendus olema seadistatud.',
     confirmTitle: 'Kinnita soovitatud ajakava', confirmBody: 'Rakendad programmi 5+2: {windows}. Enne kirjutamist tehakse varukoopia.',
-    applied: 'Soovitatud ajakava rakendatud.'
+    applied: 'Soovitatud ajakava rakendatud.',
+    noticeTitle: 'Tarbimismuster on muutunud',
+    noticeBody: 'Viimase {days} päeva jooksul katab praegune ajakava {recent}% tõmmetest; ajakava rakendamisel oli katvus {baseline}%. Uus soovitus kataks {suggested}%.',
+    noticeReview: 'Vaata soovitust', noticeDismiss: 'Peida teade',
+    noticeDismissed: 'Teade peidetud. Uus teade tuleb alles siis, kui muster taas oluliselt muutub.'
   },
   curve: {
     title: 'Küttekõver', summary: 'Kokkuvõte', chartTitle: 'Kõver ja tööpunktid', period: 'Ajavahemik', loading: 'Laadin küttekõverat…',

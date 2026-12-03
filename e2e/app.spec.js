@@ -448,6 +448,51 @@ test('DHW usage pattern shows a frequency heatmap and applies the suggested wind
   expect(sent.schedule).toEqual(usage.suggested.schedule);
 });
 
+test('DHW usage card shows a pattern-change notice and lets it be dismissed', async ({ page }) => {
+  const at = (day, hour, minute = 0) => new Date(2026, 10, 30 + day, hour, minute).toISOString();
+  const rows = [];
+  for (let day = 0; day < 7; day++) { rows.push({ time: at(day, 0), water: 45 }); rows.push({ time: at(day, 23, 59), water: 45 }); }
+  for (let day = 0; day < 5; day++) {
+    let water = 45;
+    rows.push({ time: at(day, 7), water });
+    for (const [index, drop] of [0.4, 0.6, 0.4].entries()) { water -= drop; rows.push({ time: at(day, 7, index + 1), water: Math.round(water * 10) / 10 }); }
+  }
+  const usage = analyzeDhwUsage(rows, { days: 7 });
+  const notice = { id: 'baseline|78|96', time: new Date().toISOString(), baselineTime: '2026-11-01T00:00:00.000Z', baselineCoverage: 0.95, recentCoverage: 0.78, suggestedCoverage: 0.96, events: 42, days: 14 };
+  const weekdays = [{ start: '06:30', end: '08:30' }], weekend = [];
+  const circ = { configured: true, admin: true, host: '192.168.100.171', zip: true, zipRaw: 0, program: 1, mode: '5+2', onMinutes: 5, offMinutes: 10, last: null,
+    schedules: { week: [], '5+2': { weekdays, weekend }, days: [] } };
+  let acked = 0;
+  await page.route('**/api/dhw/notice/ack', route => { acked++; return route.fulfill({ json: { ok: true } }); });
+  await page.route('**/api/dhw/usage**', route => route.fulfill({ json: { ...usage, notice } }));
+  await page.route('**/api/luxtronik/circulation', route => route.fulfill({ json: circ }));
+  await page.goto('/?ui=next&page=water');
+  const card = page.locator('.pane', { hasText: 'Tarbevee kasutuse muster' });
+  const banner = card.locator('.usage-drift');
+  await expect(banner).toContainText('Tarbimismuster on muutunud');
+  await expect(banner).toContainText('78%');
+  await expect(banner).toContainText('95%');
+  await card.getByRole('button', { name: 'Vaata soovitust' }).click();
+  await expect(card.locator('.usage-windows')).toBeVisible();
+  await card.getByRole('button', { name: 'Peida teade' }).click();
+  await expect.poll(() => acked).toBe(1);
+  await expect(banner).toHaveCount(0);
+});
+
+test('Kodu shows a DHW usage pattern note with a link to Tarbevesi', async ({ page }) => {
+  const view = { configured: true, host: '192.168.100.171', time: new Date().toISOString(), error: null, primary: true, verified: true, mismatch: false, upstreamProblem: null, mapped: 11,
+    data: { temperatures: { brineIn: 9, brineOut: 6, hotGas: 70 }, inputs: {}, outputs: {} }, points: [],
+    usageNotice: { id: 'baseline|78|96', recentCoverage: 0.78, baselineCoverage: 0.95, suggestedCoverage: 0.96, days: 14 } };
+  await page.route('**/api/luxtronik', route => route.fulfill({ json: view }));
+  await page.addInitScript(() => localStorage.setItem('soojus.ui', 'next'));
+  await page.goto('/?page=overview');
+  const note = page.locator('.nx-notes li', { hasText: 'Tarbimismuster on muutunud' });
+  await expect(note).toBeVisible();
+  await note.getByRole('button', { name: 'Vaata', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tarbevesi', level: 1 })).toBeVisible();
+});
+
+
 test('Elav kodu renders a live canvas, reacts to demo modes and the clock slider without errors', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('soojus.ui', 'next'));

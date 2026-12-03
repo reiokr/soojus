@@ -17,7 +17,7 @@ import { energyReport, MAX_DAYS } from './energy.js';
 import { ensurePriceTable, syncPrices, pricesFor } from './prices.js';
 import { buildHeatingCurve } from './heating-curve.js';
 import { buildDhwCycles } from './dhw-cycles.js';
-import { analyzeDhwUsage } from './dhw-usage.js';
+import { analyzeDhwUsage, detectPatternChange, scheduleCoverage } from './dhw-usage.js';
 import { NOTIFY_KEY, NOTIFY_LOG_KEY, parseNotifications, publicNotifications, dueAlerts, dueNotifications, sendSms, kdeconnectDevices, notificationChannelReady } from './notifications.js';
 import { createPushStore } from './push.js';
 import { createLogger } from './log.js';
@@ -61,6 +61,11 @@ const { compact, archiveSamples } = createStore(db, root);
 ensurePriceTable(db);
 const getSetting = key => { const row = db.prepare('SELECT value FROM settings WHERE key=?').get(key); return row ? JSON.parse(row.value) : null; };
 const setSetting = (key, value) => db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').run(key, JSON.stringify(value));
+// Tarbevee mustri triivi baas ja teated. Baas uuendatakse iga ajakava kirjutuse järel.
+const USAGE_BASELINE_KEY = 'usagePatternBaseline';
+const USAGE_NOTICE_KEY = 'usagePatternNotice';
+const USAGE_ACK_KEY = 'usagePatternAck';
+const PATTERN_DAYS = 14;
 const pushStore = createPushStore(db, getSetting, setSetting);
 const audit = (device, action, detail) => db.prepare('INSERT INTO audit(time,device,action,detail) VALUES(?,?,?,?)').run(new Date().toISOString(), device, action, JSON.stringify(detail));
 function credentials() { return getSetting('credentials') || { clientId: process.env.MYUPLINK_CLIENT_ID, clientSecret: process.env.MYUPLINK_CLIENT_SECRET }; }
@@ -217,7 +222,7 @@ async function pollLux() {
   } catch (e) { luxState.error = e.message; } finally { luxBusy = false; }
 }
 const pumpErrors = () => db.prepare('SELECT time, code FROM pump_errors ORDER BY time DESC LIMIT 30').all().map(e => ({ ...e, name: errorName(e.code) }));
-const luxView = () => ({ errors: pumpErrors(), errorsAck: getSetting('pumpErrorsAck') || null, errors7d: db.prepare('SELECT COUNT(*) AS n FROM pump_errors WHERE time>=?').get(new Date(Date.now() - 7 * 86400000).toISOString()).n, configured: Boolean(luxConfig()?.host), host: luxConfig()?.host || null, time: luxState.time, error: luxState.error, data: luxState.data,
+const luxView = () => ({ errors: pumpErrors(), errorsAck: getSetting('pumpErrorsAck') || null, errors7d: db.prepare('SELECT COUNT(*) AS n FROM pump_errors WHERE time>=?').get(new Date(Date.now() - 7 * 86400000).toISOString()).n, configured: Boolean(luxConfig()?.host), host: luxConfig()?.host || null, time: luxState.time, error: luxState.error, data: luxState.data, usageNotice: getSetting(USAGE_NOTICE_KEY) || null,
   primary: isUsable(luxState), verified: luxState.verified, powerSource: powerChoice.source, powerVotes: powerChoice.votes, mismatch: luxState.verified === false, upstreamProblem, mapped: LUX_MAP.length,
   points: luxState.values.map(v => ({ parameterId: v.id, label: v.label, parameterUnit: v.unit, value: v.value })) });
 async function historyDevice(id) {
@@ -503,21 +508,48 @@ app.get('/api/dhw/cycles', async (req, res) => {
 });
 // Tarbevee kasutuse muster: tõmbesündmuste sagedus nädalapäeva ja tunni kaupa.
 const usageCache = new Map();
-app.get('/api/dhw/usage', async (req, res) => {
-  const device = String(req.query.device || '');
-  await historyDevice(device);
-  const days = Math.max(1, Math.min(30, Number(req.query.days) || 30));
+async function usageFor(device, days) {
   const key = `${device}|${days}`;
   const cached = usageCache.get(key);
-  if (cached && Date.now() - cached.at < 300000) return res.json(cached.data);
+  if (cached && Date.now() - cached.at < 300000) return cached.data;
   const to = new Date(), from = new Date(to.getTime() - days * DAY_MS);
   const rows = db.prepare(`SELECT substr(time,1,16) AS minute, AVG(value) AS water
     FROM samples WHERE device=? AND point='6' AND time>=? AND time<?
     GROUP BY minute ORDER BY minute`).all(device, from.toISOString(), to.toISOString());
   const data = analyzeDhwUsage(rows, { days, now: to.getTime() });
   usageCache.set(key, { at: Date.now(), data });
-  res.json(data);
+  return data;
+}
+app.get('/api/dhw/usage', async (req, res) => {
+  const device = String(req.query.device || '');
+  await historyDevice(device);
+  const days = Math.max(1, Math.min(30, Number(req.query.days) || 30));
+  const data = await usageFor(device, days);
+  res.json({ ...data, notice: getSetting(USAGE_NOTICE_KEY) || null });
 });
+app.get('/api/dhw/notice', (req, res) => res.json(getSetting(USAGE_NOTICE_KEY) || null));
+app.post('/api/dhw/notice/ack', (req, res) => {
+  const notice = getSetting(USAGE_NOTICE_KEY);
+  if (notice) {
+    setSetting(USAGE_ACK_KEY, { id: notice.id, time: new Date().toISOString() });
+    setSetting(USAGE_NOTICE_KEY, null);
+    audit('local', 'usage-pattern-ack', { id: notice.id });
+  }
+  res.json({ ok: true });
+});
+
+// Ajakava rakendamise hetke katvus: baas, millega hilisemat mustrit võrrelda.
+async function usageBaselineFor(view, time = new Date().toISOString()) {
+  const device = getSetting('pumpDevice');
+  if (!device || !view) return null;
+  try {
+    const usage = await usageFor(device, 30);
+    const schedule = scheduleForProgram(view, view.program);
+    const coverage = scheduleCoverage(usage, view.program, schedule);
+    if (coverage == null) return null;
+    return { time, device, program: view.program, coverage: Math.round(coverage * 1000) / 1000, schedule, source: 'apply' };
+  } catch { return null; }
+}
 
 // Küttekõver: tagasivoolu siht (2) välisõhu (5) suhtes + tegelikud tööpunktid.
 app.get('/api/heating-curve', async (req, res) => {
@@ -734,10 +766,62 @@ app.post('/api/luxtronik/circulation', async (req, res) => {
     const last = { time: new Date().toISOString(), host: cfg.host, before: snapshotOf(result.before), after: snapshotOf(result.after), backup: backupFile, changed: result.target?.writes?.length ?? plan.writes.length };
     setSetting('luxCirculationLast', last);
     audit(LUX_ID, 'circulation-write', { ...last, writes: plan.writes.map(({ index, value, before }) => ({ index, value, before })) });
+    // Uus ajakava on nüüd baas: edaspidi võrreldakse viimase 14 päeva mustrit selle katvusega.
+    const baseline = await usageBaselineFor(result.after);
+    if (baseline) setSetting(USAGE_BASELINE_KEY, baseline);
+    setSetting(USAGE_NOTICE_KEY, null);
+    setSetting(USAGE_ACK_KEY, null);
     circulationCache.at = 0;
     res.json({ ok: true, changed: result.changed, backup: backupFile, last, view: await circulationView(true) });
   } finally { circulationBusy = false; }
 });
+
+// Mustri triivi kontroll: kui ajakava rakendamisest on möödas vähemalt 14 päeva,
+// võrdle viimase 14 päeva katvust baasiga ja tee vajadusel rakendusesisene teade.
+let patternBusy = false;
+async function usagePatternTick() {
+  if (patternBusy) return;
+  const device = getSetting('pumpDevice'), cfg = luxConfig();
+  if (!device || !cfg?.host) return;
+  let baseline = getSetting(USAGE_BASELINE_KEY);
+  if (!baseline) {
+    const last = getSetting('luxCirculationLast');
+    if (!last?.time || !last?.after) return;
+    patternBusy = true;
+    try {
+      const usage = await usageFor(device, 30);
+      const after = last.after;
+      if (![0, 1, 2].includes(after.program)) return;
+      const schedule = after.schedule || scheduleForProgram(after, after.program);
+      const coverage = scheduleCoverage(usage, after.program, schedule);
+      if (coverage == null) return;
+      baseline = { time: last.time, device, program: after.program, coverage: Math.round(coverage * 1000) / 1000, schedule, source: 'applied' };
+      setSetting(USAGE_BASELINE_KEY, baseline);
+    } catch { return; } finally { patternBusy = false; }
+  }
+  if (baseline.device !== device) return;
+  if (Date.now() - Date.parse(baseline.time) < PATTERN_DAYS * DAY_MS) return;
+  const ack = getSetting(USAGE_ACK_KEY);
+  if (ack?.time && Date.parse(ack.time) > Date.parse(baseline.time) && Date.now() - Date.parse(ack.time) < PATTERN_DAYS * DAY_MS) return;
+  if (getSetting(USAGE_NOTICE_KEY)) return;
+  patternBusy = true;
+  try {
+    const view = await circulationView(true);
+    if (!view.zip) return;
+    const recent = await usageFor(device, PATTERN_DAYS);
+    const result = detectPatternChange({ baselineCoverage: baseline.coverage, recent, currentProgram: view.program, currentSchedule: scheduleForProgram(view, view.program) });
+    if (!result.changed) return;
+    const notice = {
+      id: `${baseline.time}|${Math.round(result.recentCoverage * 100)}|${Math.round(result.suggestedCoverage * 100)}`,
+      time: new Date().toISOString(), baselineTime: baseline.time, baselineCoverage: baseline.coverage,
+      recentCoverage: Math.round(result.recentCoverage * 1000) / 1000, suggestedCoverage: Math.round(result.suggestedCoverage * 1000) / 1000,
+      events: result.events, days: PATTERN_DAYS, suggested: recent.suggested
+    };
+    setSetting(USAGE_NOTICE_KEY, notice);
+    audit(LUX_ID, 'usage-pattern-notice', notice);
+    logger.info(`Soojus: tarbevee muster muutus (${Math.round(result.recentCoverage * 100)}% vs baas ${Math.round(baseline.coverage * 100)}%)`);
+  } catch (e) { logger.error(`Soojus: mustri kontroll ebaõnnestus: ${e.message}`); } finally { patternBusy = false; }
+}
 
 // 3003 seadete päevane snapshot: nimekiri + olulisemad väärtused. Täisversioon: /api/luxtronik/parameters/latest
 app.get('/api/luxtronik/parameters', (req, res) => {
@@ -1285,6 +1369,9 @@ const luxParametersTick = async () => {
 };
 setTimeout(luxParametersTick, 120000).unref?.();
 setInterval(luxParametersTick, 15 * 60000).unref?.();
+// Mustri triivi kontroll harva; esimene käivitus veidi pärast andmete laadimist.
+setTimeout(() => usagePatternTick().catch(() => {}), 5 * 60000).unref?.();
+setInterval(() => usagePatternTick().catch(() => {}), 6 * 3600 * 1000).unref?.();
 app.listen(port, process.env.HOST || '127.0.0.1', () => { logger.info(`Soojus: ${origin}`); collect(); pollAirobot(); pollLux(); compact(); legionellaTick(); });
 setInterval(collect, 60000).unref();
 setInterval(pollLux, 10000).unref();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeDhwUsage, buildMatrix, detectDraws, suggestWindows } from '../server/dhw-usage.js';
+import { analyzeDhwUsage, buildMatrix, detectDraws, detectPatternChange, scheduleCoverage, suggestWindows } from '../server/dhw-usage.js';
 
 // Testid jooksevad Europe/Tallinn ajavööndis (package.json "test").
 const at = (day, hour, minute = 0) => new Date(2026, 10, 30 + day, hour, minute).toISOString();
@@ -76,4 +76,34 @@ test('analyzeDhwUsage returns profiles, coverage and a 5+2 suggestion', () => {
   assert.ok(data.suggested.schedule.weekdays.some(window => window.start <= '07:00' && window.end >= '08:00'));
   assert.equal(data.suggested.schedule.weekend.length, 0);
   assert.ok(data.coverage > 0 && data.coverage <= 1);
+});
+
+test('scheduleCoverage measures the share of draw events inside a schedule', () => {
+  const usage = analyzeDhwUsage(week(), { days: 7 });
+  const good = { weekdays: [{ start: '06:30', end: '08:30' }, { start: '19:30', end: '21:30' }], weekend: [] };
+  assert.equal(scheduleCoverage(usage, 1, good), 1);
+  const bad = { weekdays: [{ start: '09:00', end: '10:00' }], weekend: [] };
+  assert.equal(scheduleCoverage(usage, 1, bad), 0);
+});
+
+test('detectPatternChange notices a sustained drop and a useful new suggestion', () => {
+  const usage = analyzeDhwUsage(week(), { days: 7 });
+  const current = { weekdays: [{ start: '06:30', end: '08:30' }], weekend: [] };
+  const changed = detectPatternChange({ baselineCoverage: 0.95, recent: usage, currentProgram: 1, currentSchedule: current, minEvents: 5, minCoverage: 0 });
+  assert.equal(changed.changed, true);
+  assert.equal(changed.recentCoverage, 0.5);
+  assert.equal(changed.suggestedCoverage, 1);
+  const stable = detectPatternChange({ baselineCoverage: 0.95, recent: usage, currentProgram: 1, currentSchedule: { weekdays: [{ start: '06:30', end: '08:30' }, { start: '19:30', end: '21:30' }], weekend: [] }, minEvents: 5, minCoverage: 0 });
+  assert.equal(stable.changed, false);
+});
+
+test('detectPatternChange ignores small drift, sparse data and low coverage', () => {
+  const usage = analyzeDhwUsage(week(), { days: 7 });
+  const current = { weekdays: [{ start: '06:30', end: '08:30' }], weekend: [] };
+  // Langus ainult 5 protsendipunkti – väiksem kui 10 pp künnis.
+  assert.equal(detectPatternChange({ baselineCoverage: 0.55, recent: usage, currentProgram: 1, currentSchedule: current, minEvents: 5, minCoverage: 0 }).changed, false);
+  // Andmete katvus liiga madal, kuigi langus on suur.
+  assert.equal(detectPatternChange({ baselineCoverage: 0.95, recent: { ...usage, coverage: 0.5 }, currentProgram: 1, currentSchedule: current, minEvents: 5, minCoverage: 0.8 }).changed, false);
+  // Liiga vähe tõmbeid, et mustri muutust usaldada.
+  assert.equal(detectPatternChange({ baselineCoverage: 0.95, recent: usage, currentProgram: 1, currentSchedule: current, minEvents: 50, minCoverage: 0 }).changed, false);
 });

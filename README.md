@@ -95,6 +95,7 @@ Tarbevee lehel on kaart **Tarbevee kasutuse muster**, mis näitab, millistel nä
 - **Nädalane soojuskaart** (E–P × 0–23) näitab sündmusi päevas; **ööpäevane profiil** võrdleb tööpäevi ja nädalavahetust. Periood 7 või 30 päeva.
 - Graafikul on **praegune tsirkulatsiooni ajakava** ja **soovitatud aknad**. Soovitus valitakse sageduse järgi (kuni 5 akent tööpäevadeks ja nädalavahetuseks, 30 min enne ja 1,5 h pärast tipptundi) ning näidatakse, kui suure osa tõmmetest see katab.
 - **Rakenda soovitus** kirjutab ajakava pumbale sama ohutu teega nagu käsitsi muutmine: paroolikinnitus ja täisvarukoopia enne kirjutamist.
+- **Mustri triiv:** ajakava rakendamisel salvestatakse selle hetke katvus baasiks. Kui vähemalt 14 päeva hiljem on viimase 14 päeva katvus baasist vähemalt 10 protsendipunkti madalam ja uus soovitus parandab seda vähemalt 8 protsendipunkti, kuvatakse Tarbevee kaardil ja Kodu lehe teadetes infoteade. Teate saab peita; sama baasi kohta ei tule uut teadet enne 14 päeva möödumist. Enne rakendamist tuleb soovitus alati üle vaadata – teatel endal rakendusnuppu ei ole.
 - Minutipõhist ajalugu on alles ~45 päeva; 30 päeva on vaikimisi. Vooluhulgamõõturit ei ole, seega näidatakse sündmuste sagedust, mitte liitreid.
 
 ### Elav kodu

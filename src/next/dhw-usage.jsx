@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Clock3, Info, Save } from 'lucide-react';
 import { api, number } from '../lib.js';
 import { getLocale, t } from '../i18n/index.js';
@@ -32,6 +32,8 @@ export default function DhwUsage({ ctx }) {
   const [data, setData] = useState(null), [error, setError] = useState(null);
   const [circ, setCirc] = useState(null), [circError, setCircError] = useState(null);
   const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [dialogError, setDialogError] = useState(null), [message, setMessage] = useState(null);
+  const [ackBusy, setAckBusy] = useState(false);
+  const suggestRef = useRef(null);
 
   useEffect(() => {
     if (!ctx.selection) return undefined;
@@ -64,11 +66,25 @@ export default function DhwUsage({ ctx }) {
         body: JSON.stringify({ program: 1, onMinutes: circ.onMinutes, offMinutes: circ.offMinutes, schedule: data.suggested.schedule, password })
       });
       setCirc(result.view); setConfirm(false); setMessage(t('usage.applied'));
+      setData(current => current ? { ...current, notice: null } : current);
+      ctx.lux?.reload?.();
       ctx.notify?.(t('usage.applied'));
       window.dispatchEvent(new Event('soojus:circulation-updated'));
     } catch (e) { setDialogError(e.message); }
     finally { setBusy(false); }
   };
+
+  const dismissNotice = async () => {
+    setAckBusy(true);
+    try {
+      await api('/dhw/notice/ack', { method: 'POST', body: '{}' });
+      setData(current => current ? { ...current, notice: null } : current);
+      ctx.lux?.reload?.();
+      ctx.notify?.(t('usage.noticeDismissed'));
+    } catch (e) { ctx.notify?.(e.message, true); }
+    finally { setAckBusy(false); }
+  };
+  const reviewNotice = () => suggestRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   const suggested = data?.suggested;
   const canApply = Boolean(suggested && circ?.admin && circ?.onMinutes != null && circ?.offMinutes != null && (suggested.schedule.weekdays.length || suggested.schedule.weekend.length));
@@ -93,6 +109,15 @@ export default function DhwUsage({ ctx }) {
 
   return <Pane id="water.usage" title={t('usage.title')} subtitle={data ? t('usage.subtitle', { days }) : t('usage.loading')} extra={period} level={2} className="nx-panel usage-panel" defaultOpen>
     {error ? <p className="nx-warn"><AlertCircle size={15}/>{t('usage.error', { error })}</p> : !data ? <div className="nx-skeleton" aria-label={t('usage.loading')}><i/></div> : <>
+      {data.notice && <div className="usage-drift" role="status">
+        <Info size={16}/>
+        <div>
+          <b>{t('usage.noticeTitle')}</b>
+          <p>{t('usage.noticeBody', { days: data.notice.days || 14, recent: percent(data.notice.recentCoverage), baseline: percent(data.notice.baselineCoverage), suggested: percent(data.notice.suggestedCoverage) })}</p>
+        </div>
+        <button type="button" className="nx-link" onClick={reviewNotice}>{t('usage.noticeReview')}</button>
+        <button type="button" className="nx-link" onClick={dismissNotice} disabled={ackBusy}>{t('usage.noticeDismiss')}</button>
+      </div>}
       {data.coverage < 0.8 && <p className="nx-warn"><AlertCircle size={15}/>{t('usage.lowCoverage', { percent: Math.round(data.coverage * 100) })}</p>}
       {data.events === 0 ? <p className="nx-muted">{t('usage.noEvents')}</p> : <>
         <div className="usage-summary">
@@ -141,7 +166,7 @@ export default function DhwUsage({ ctx }) {
         </div>
       </>}
 
-      {suggested && data.events > 0 && <div className="usage-suggest">
+      {suggested && data.events > 0 && <div className="usage-suggest" ref={suggestRef}>
         <h3 className="usage-subhead"><Clock3 size={13}/>{t('usage.suggested')}</h3>
         <div className="usage-windows"><span><b>{t('usage.scheduleWeekdays')}</b>{windowsText(suggested.schedule.weekdays)}</span><span><b>{t('usage.scheduleWeekend')}</b>{windowsText(suggested.schedule.weekend)}</span></div>
         {(!suggested.schedule.weekdays.length || !suggested.schedule.weekend.length) && <p className="nx-warn usage-empty"><AlertCircle size={15}/>{t('usage.emptyGroup')}</p>}
