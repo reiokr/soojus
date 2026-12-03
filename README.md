@@ -78,13 +78,13 @@ Lehtedel, kus on kaarte, on pealkirja real paremal nupp **Paiguta kaarte** (Kodu
 
 ### Tarbevee tsirkulatsioonipump
 
-Tarbevee lehel on kaart **Tarbevee tsirkulatsioon**, mis loeb Luxtronikust tsirkulatsioonipumba (OUT2 = ZIP) praeguse tsükli ja ajakava. Muuta saab **tööaega ja pausi tsüklis**; ajakava aknad on esialgu ainult lugemiseks.
+Tarbevee lehel on kaart **Tarbevee tsirkulatsioon**, mis loeb Luxtronikust tsirkulatsioonipumba (OUT2 = ZIP) praeguse tsükli ja ajakava. Muuta saab nii **töö- ja pausiaega tsüklis** kui ka **lülitusaknaid**: kuni 5 akent päevas, programmiga *iga päev*, *tööpäevad + nädalavahetus* või *päevade kaupa*.
 
 - Kirjutamine käib otse kohaliku Luxtroniku kaudu (port 8889), mitte myUplinki kaudu — myUplink ei toeta selle seadme ajagraafikuid (`setScheduleWeekly` puudub).
 - Enne iga muudatust tehakse täisvarukoopia `data/lux-params/circulation-<aeg>.json`; vanad ja uued väärtused ning varukoopia fail salvestatakse ka muudatuste ajalukku.
 - Muudatus nõuab serveripoolset parooli `SOOJUS_ADMIN_PASSWORD` (seadista `deploy/.env`-is ja taaskäivita konteiner). Parooli ei saadeta brauserile ega salvestata sinna. Dockeri sees ei saa kontrollida hosti Linuxi root-parooli; soovi korral pane muutujaks sama parool, mida kasutad serveri haldamiseks.
 - Kui `SOOJUS_ADMIN_PASSWORD` puudub, on kaart ainult lugemiseks. Kui Luxtroniku OUT2 on BLP (tarbevee laadimispump), siis tsirkulatsioonipumba seadeid ei pakuta.
-- Ajakava akende muutmine rakenduses on järgmine samm; praegu näidatakse aktiivset programmi (nt tööpäevad + nädalavahetus) ja aknaid.
+- Kirjutatakse ainult päriselt muutunud parameetrid, et mitte kulutada kontrolleri mälu asjatult. Programmi vahetus ei kopeeri aegu; kui valitud programmi aknad on tühjad, pump ei käivitu.
 
 ### Elav kodu
 

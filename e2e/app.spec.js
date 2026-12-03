@@ -375,25 +375,37 @@ test('DHW cycle view shows heating cycles and pauses', async ({ page, request })
 });
 
 test('DHW circulation card shows the Luxtronik schedule and confirms changes with a password', async ({ page }) => {
+  const weekdays = [{ start: '07:00', end: '08:30', startSec: 25200, endSec: 30600 }];
+  const weekend = [{ start: '09:00', end: '09:30', startSec: 32400, endSec: 34200 }];
   const view = {
     configured: true, admin: true, last: null, zip: true, zipRaw: 0, program: 1, mode: '5+2', onMinutes: 5, offMinutes: 10,
-    schedule: { weekdays: [{ start: '07:00', end: '08:30', startSec: 25200, endSec: 30600 }], weekend: [{ start: '09:00', end: '09:30', startSec: 32400, endSec: 34200 }] }
+    schedule: { weekdays, weekend },
+    schedules: { week: [], '5+2': { weekdays, weekend }, days: [] }
   };
-  await page.route('**/api/luxtronik/circulation', route => route.request().method() === 'POST'
-    ? route.fulfill({ json: { ok: true, changed: true, view: { ...view, onMinutes: 6 } } })
-    : route.fulfill({ json: view }));
+  let sent = null;
+  await page.route('**/api/luxtronik/circulation', route => {
+    if (route.request().method() === 'POST') {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ json: { ok: true, changed: true, view: { ...view, onMinutes: 6 } } });
+    }
+    return route.fulfill({ json: view });
+  });
   await page.goto('/?ui=next&page=water');
   const card = page.locator('.pane', { hasText: 'Tarbevee tsirkulatsioon' });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('07:00–08:30');
-  await expect(card).toContainText('09:00–09:30');
+  await expect(card.locator('.circ-group').first().locator('input[type=time]').first()).toHaveValue('07:00');
+  await expect(card.locator('.circ-group').nth(1).locator('input[type=time]').first()).toHaveValue('09:00');
   await card.getByLabel('Tööaeg tsüklis (min)').selectOption('6');
-  await card.getByRole('button', { name: 'Salvesta tsükli ajad' }).click();
+  await card.locator('.circ-group').first().locator('input[type=time]').nth(1).fill('08:45');
+  await card.getByRole('button', { name: 'Salvesta tsirkulatsioon' }).click();
   const dialog = page.locator('.circ-dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Administraatori parool').fill('test-parool');
   await dialog.getByRole('button', { name: 'Kinnita ja salvesta' }).click();
-  await expect(card.locator('[role=status]')).toHaveText('Tsirkulatsioonipumba tsükkel salvestatud.');
+  await expect(card.locator('[role=status]')).toHaveText('Tsirkulatsiooni seaded salvestatud.');
+  expect(sent.program).toBe(1);
+  expect(sent.onMinutes).toBe(6);
+  expect(sent.schedule.weekdays[0]).toEqual({ start: '07:00', end: '08:45' });
   await expect(card).toContainText('6 min töö');
 });
 

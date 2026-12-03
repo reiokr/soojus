@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CIRC, parseCirculation, validateCycles, writeCirculation } from '../server/circulation.js';
+import { CIRC, parseCirculation, planCirculation, validateCycles, validateSchedule, writeCirculation, writeCirculationSettings } from '../server/circulation.js';
 
 const params = () => { const p = new Array(1200).fill(0); p[CIRC.zip] = 0; p[CIRC.program] = 1; p[CIRC.on] = 5; p[CIRC.off] = 10; return p; };
 
@@ -64,4 +64,71 @@ test('writeCirculation refuses BLP mode', async () => {
   const state = params();
   state[CIRC.zip] = 1;
   await assert.rejects(writeCirculation({ host: 'test', onMinutes: 6, offMinutes: 10, read: async () => state, write: async () => {} }), /BLP/);
+});
+
+test('validateSchedule normalises windows and rejects incomplete ones', () => {
+  assert.deepEqual(validateSchedule(1, { weekdays: [{ start: '07:00', end: '08:30' }, { start: '', end: '' }], weekend: [] }), { weekdays: [{ startSec: 25200, endSec: 30600, start: '07:00', end: '08:30' }], weekend: [] });
+  assert.throws(() => validateSchedule(1, { weekdays: [{ start: '07:00', end: '' }] }), /terviklik/);
+  assert.throws(() => validateSchedule(1, { weekdays: [{ start: '07:00', end: '07:00' }] }), /sama aeg/);
+  assert.throws(() => validateSchedule(0, { week: Array.from({ length: 6 }, () => ({ start: '07:00', end: '08:00' })) }), /kuni 5/);
+  assert.throws(() => validateSchedule(0, { week: [{ start: '24:00', end: '01:00' }] }), /HH:MM/);
+  assert.deepEqual(validateSchedule(0, { week: [{ start: '00:00', end: '06:00' }] }).week, [{ startSec: 0, endSec: 21600, start: '00:00', end: '06:00' }]);
+  assert.deepEqual(validateSchedule(0, { week: [{ start: '00:00', end: '00:00' }] }).week, []);
+});
+
+test('planCirculation writes only changed values and includes the program', () => {
+  const state = params();
+  state[CIRC.five2] = 25200; state[CIRC.five2 + 1] = 30600;
+  const same = planCirculation(state, { program: 1, onMinutes: 5, offMinutes: 10, schedule: { weekdays: [{ start: '07:00', end: '08:30' }], weekend: [] } });
+  assert.equal(same.writes.length, 0);
+  const next = planCirculation(state, { program: 1, onMinutes: 6, offMinutes: 10, schedule: { weekdays: [{ start: '07:00', end: '08:30' }], weekend: [{ start: '09:00', end: '09:30' }] } });
+  assert.deepEqual(next.writes.map(item => item.index), [CIRC.on, CIRC.five2 + 10, CIRC.five2 + 11]);
+  const program = planCirculation(state, { program: 2, onMinutes: 5, offMinutes: 10, schedule: { days: [{ day: 1, windows: [{ start: '08:00', end: '09:00' }] }] } });
+  assert.ok(program.writes.some(item => item.index === CIRC.program && item.value === 2));
+  assert.ok(program.writes.some(item => item.index === CIRC.days + 2 && item.value === 28800));
+});
+
+test('writeCirculationSettings writes program, schedule and cycles', async () => {
+  const state = params();
+  state[CIRC.five2] = 25200; state[CIRC.five2 + 1] = 30600;
+  const writes = [];
+  const read = async () => state;
+  const write = async ({ index, value }) => { writes.push({ index, value }); state[index] = value; return value; };
+  const result = await writeCirculationSettings({
+    host: 'test',
+    input: { program: 1, onMinutes: 6, offMinutes: 10, schedule: { weekdays: [{ start: '07:00', end: '08:30' }], weekend: [{ start: '09:00', end: '09:30' }] } },
+    read, write
+  });
+  assert.equal(result.changed, true);
+  assert.deepEqual(writes.map(item => item.index), [CIRC.on, CIRC.five2 + 10, CIRC.five2 + 11]);
+  assert.equal(result.after.onMinutes, 6);
+  assert.equal(result.after.schedule.weekend[0].start, '09:00');
+});
+
+test('writeCirculationSettings clears removed windows', async () => {
+  const state = params();
+  state[CIRC.five2] = 25200; state[CIRC.five2 + 1] = 30600;
+  const writes = [];
+  const read = async () => state;
+  const write = async ({ index, value }) => { writes.push({ index, value }); state[index] = value; return value; };
+  await writeCirculationSettings({ host: 'test', input: { program: 1, onMinutes: 5, offMinutes: 10, schedule: { weekdays: [], weekend: [] } }, read, write });
+  assert.deepEqual(writes, [{ index: CIRC.five2, value: 0 }, { index: CIRC.five2 + 1, value: 0 }]);
+});
+
+test('writeCirculationSettings restores written values when a later write fails', async () => {
+  const state = params();
+  const writes = [];
+  const read = async () => state;
+  let fail = false;
+  const write = async ({ index, value }) => {
+    writes.push({ index, value });
+    if (fail && index === CIRC.off) throw new Error('test failure');
+    state[index] = value;
+    return value;
+  };
+  fail = true;
+  await assert.rejects(writeCirculationSettings({ host: 'test', input: { program: 1, onMinutes: 6, offMinutes: 0, schedule: { weekdays: [], weekend: [] } }, read, write }), /test failure/);
+  fail = false;
+  assert.equal(state[CIRC.on], 5);
+  assert.equal(state[CIRC.off], 10);
 });

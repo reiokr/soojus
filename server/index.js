@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLuxtronik, readLuxParametersRaw, writeLuxParameterRaw, luxValues, errorName, LUX_ID, LUX_MAP, overlayDirect, verifyMapping, isUsable, votePower, updatePowerChoice } from './luxtronik.js';
 import { buildLuxParameterSnapshot, keyLuxParameters, listLuxParameterSnapshots, readLuxParameterChanges, readLuxParameterSnapshot, saveLuxParameterSnapshot, snapshotLuxParametersIfDue } from './lux-parameters.js';
-import { parseCirculation, validateCycles, writeCirculation } from './circulation.js';
+import { parseCirculation, planCirculation, scheduleForProgram, writeCirculationSettings } from './circulation.js';
 import { createWeather, searchPlaces, WeatherError } from './weather.js';
 import { validatePlace, DEFAULT_PLACE } from '../src/weather-logic.js';
 import { readAirobot, airobotValues, isPrivateIPv4, decodeErrors, effectiveMode, MODE_TEXT, parseControl, applyControl, parseSettings, applySettings, ControlError } from './airobot.js';
@@ -688,15 +688,16 @@ app.get('/api/luxtronik/circulation', async (req, res) => { res.json(await circu
 app.post('/api/luxtronik/circulation', async (req, res) => {
   requireAdmin(req);
   if (circulationBusy) throw new AppError('Eelmine kirjutus on veel pooleli. Proovi hetke pärast uuesti.', 409);
-  let target;
-  try { target = validateCycles(req.body); } catch (e) { throw new AppError(e.message, 400); }
   const cfg = luxConfig();
   if (!cfg?.host) throw new AppError('Soojuspumba kohtvõrguliides pole seadistatud.', 404);
   circulationBusy = true;
   try {
-    const before = parseCirculation(await readLuxParametersRaw({ host: cfg.host }));
+    const beforeParams = await readLuxParametersRaw({ host: cfg.host });
+    const before = parseCirculation(beforeParams);
     if (!before.zip) throw new AppError('Luxtroniku OUT2 on BLP (tarbevee laadimispump), mitte tsirkulatsioonipump.', 409);
-    if (before.onMinutes === target.on && before.offMinutes === target.off) return res.json({ ok: true, changed: false, view: await circulationView(true) });
+    let plan;
+    try { plan = planCirculation(beforeParams, req.body); } catch (e) { throw new AppError(e.message, 400); }
+    if (!plan.writes.length) return res.json({ ok: true, changed: false, view: await circulationView(true) });
     // Enne kirjutamist täisvarukoopia; kui see ebaõnnestub, ei kirjutata midagi.
     let backup, backupFile;
     try {
@@ -708,11 +709,12 @@ app.post('/api/luxtronik/circulation', async (req, res) => {
     } catch (e) { throw new AppError(`Varukoopiat ei saanud teha, seetõttu ei muudetud midagi: ${e.message}`, 502); }
     let result;
     try {
-      result = await writeCirculation({ host: cfg.host, onMinutes: target.on, offMinutes: target.off, read: readLuxParametersRaw, write: writeLuxParameterRaw });
+      result = await writeCirculationSettings({ host: cfg.host, input: req.body, read: readLuxParametersRaw, write: writeLuxParameterRaw });
     } catch (e) { throw new AppError(`Kirjutamine ebaõnnestus: ${e.message}`, 502); }
-    const last = { time: new Date().toISOString(), host: cfg.host, before: { onMinutes: result.before.onMinutes, offMinutes: result.before.offMinutes }, after: { onMinutes: result.after.onMinutes, offMinutes: result.after.offMinutes }, backup: backupFile };
+    const snapshotOf = view => ({ program: view.program, onMinutes: view.onMinutes, offMinutes: view.offMinutes, schedule: scheduleForProgram(view, view.program) });
+    const last = { time: new Date().toISOString(), host: cfg.host, before: snapshotOf(result.before), after: snapshotOf(result.after), backup: backupFile, changed: result.target?.writes?.length ?? plan.writes.length };
     setSetting('luxCirculationLast', last);
-    audit(LUX_ID, 'circulation-write', { ...last, changed: result.changed });
+    audit(LUX_ID, 'circulation-write', { ...last, writes: plan.writes.map(({ index, value, before }) => ({ index, value, before })) });
     circulationCache.at = 0;
     res.json({ ok: true, changed: result.changed, backup: backupFile, last, view: await circulationView(true) });
   } finally { circulationBusy = false; }
