@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { analyzeDhwUsage } from '../server/dhw-usage.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -407,6 +408,44 @@ test('DHW circulation card shows the Luxtronik schedule and confirms changes wit
   expect(sent.onMinutes).toBe(6);
   expect(sent.schedule.weekdays[0]).toEqual({ start: '07:00', end: '08:45' });
   await expect(card).toContainText('6 min töö');
+});
+
+test('DHW usage pattern shows a frequency heatmap and applies the suggested windows', async ({ page }) => {
+  const at = (day, hour, minute = 0) => new Date(2026, 10, 30 + day, hour, minute).toISOString();
+  const rows = [];
+  for (let day = 0; day < 7; day++) { rows.push({ time: at(day, 0), water: 45 }); rows.push({ time: at(day, 23, 59), water: 45 }); }
+  for (let day = 0; day < 5; day++) {
+    for (const [hour, drops] of [[7, [0.4, 0.6, 0.4]], [20, [0.5, 0.5]]]) {
+      let water = 45;
+      rows.push({ time: at(day, hour), water });
+      drops.forEach((drop, index) => { water -= drop; rows.push({ time: at(day, hour, index + 1), water: Math.round(water * 10) / 10 }); });
+    }
+  }
+  const usage = analyzeDhwUsage(rows, { days: 7 });
+  const weekdays = [{ start: '07:00', end: '08:30' }], weekend = [{ start: '09:00', end: '09:30' }];
+  const circ = { configured: true, admin: true, host: '192.168.100.171', zip: true, zipRaw: 0, program: 1, mode: '5+2', onMinutes: 5, offMinutes: 10, last: null,
+    schedules: { week: [], '5+2': { weekdays, weekend }, days: [] } };
+  let sent = null;
+  await page.route('**/api/dhw/usage**', route => route.fulfill({ json: usage }));
+  await page.route('**/api/luxtronik/circulation', route => {
+    if (route.request().method() === 'POST') { sent = route.request().postDataJSON(); return route.fulfill({ json: { ok: true, changed: true, view: circ } }); }
+    return route.fulfill({ json: circ });
+  });
+  await page.goto('/?ui=next&page=water');
+  const card = page.locator('.pane', { hasText: 'Tarbevee kasutuse muster' });
+  await expect(card).toBeVisible();
+  await expect(card.locator('.usage-cell')).toHaveCount(168);
+  await expect(card.locator('.usage-summary')).toContainText('10 tõmmet');
+  await expect(card).toContainText('06:30–08:30');
+  await card.getByRole('button', { name: 'Rakenda soovitus' }).click();
+  const dialog = page.locator('.circ-dialog');
+  await dialog.getByLabel('Administraatori parool').fill('test-parool');
+  await dialog.getByRole('button', { name: 'Kinnita ja salvesta' }).click();
+  await expect(card.locator('[role=status]')).toHaveText('Soovitatud ajakava rakendatud.');
+  expect(sent.program).toBe(1);
+  expect(sent.onMinutes).toBe(5);
+  expect(sent.offMinutes).toBe(10);
+  expect(sent.schedule).toEqual(usage.suggested.schedule);
 });
 
 test('Elav kodu renders a live canvas, reacts to demo modes and the clock slider without errors', async ({ page }) => {

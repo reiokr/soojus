@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Droplets, KeyRound, Plus, Save, ShieldCheck, Trash2, Undo2 } from 'lucide-react';
+import { AlertCircle, Droplets, KeyRound, Plus, Save, Trash2, Undo2 } from 'lucide-react';
 import { api, date } from '../lib.js';
 import { getLocale, t } from '../i18n/index.js';
 import { Pane } from '../collapse.jsx';
 import { Button } from '../ui.jsx';
+import AdminPasswordDialog from './admin-password.jsx';
 
 const minutes = kind => {
   const values = [];
@@ -64,37 +65,19 @@ function validateGroups(groups) {
   return null;
 }
 
-function PasswordDialog({ open, onClose, onConfirm, busy, error, target, adminHint }) {
-  const ref = useRef(null);
-  const [password, setPassword] = useState('');
-  useEffect(() => {
-    if (!open) return undefined;
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => { if (dialog?.open) dialog.close(); };
-  }, [open]);
-  useEffect(() => { if (!open) setPassword(''); }, [open]);
-  if (!open) return null;
-  const submit = event => { event.preventDefault(); if (password) onConfirm(password); };
-  return <dialog ref={ref} className="edit-dialog circ-dialog" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === ref.current) onClose(); }}>
-    <form onSubmit={submit}>
-      <div className="circ-dialog-head"><span className="circ-dialog-icon"><KeyRound size={20}/></span><div><h2>{t('circ.confirmTitle')}</h2><p>{t('circ.confirmBody', target)}</p></div></div>
-      <p className="circ-backup-note"><ShieldCheck size={14}/>{t('circ.backupNote')}</p>
-      <label className="field"><span>{t('circ.password')}</span><input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} autoFocus aria-describedby="circ-password-hint"/></label>
-      <small className="field-help" id="circ-password-hint">{t('circ.passwordHint')}</small>
-      {adminHint && <p className="circ-admin-hint">{adminHint}</p>}
-      {error && <p className="inline-error" role="alert"><AlertCircle size={15}/>{error}</p>}
-      <div className="modal-actions"><Button type="button" onClick={onClose} disabled={busy}>{t('circ.cancel')}</Button><Button kind="primary" type="submit" busy={busy} disabled={!password}>{t('circ.confirm')}</Button></div>
-    </form>
-  </dialog>;
-}
-
 export default function CirculationPanel({ ctx }) {
   const [data, setData] = useState(null), [error, setError] = useState(null);
   const [program, setProgram] = useState(1), [on, setOn] = useState(''), [off, setOff] = useState('');
   const [groups, setGroups] = useState([]), [day, setDay] = useState(0);
   const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [dialogError, setDialogError] = useState(null), [message, setMessage] = useState(null);
+  const [revision, setRevision] = useState(0);
   const dirty = useRef(false);
+
+  useEffect(() => {
+    const handler = () => setRevision(value => value + 1);
+    window.addEventListener('soojus:circulation-updated', handler);
+    return () => window.removeEventListener('soojus:circulation-updated', handler);
+  }, []);
 
   const resetFromView = view => {
     const nextProgram = Number.isInteger(view.program) ? view.program : 1;
@@ -119,7 +102,7 @@ export default function CirculationPanel({ ctx }) {
       setError(null);
     }).catch(e => { if (live) setError(e.message); });
     return () => { live = false; };
-  }, [ctx.tick]);
+  }, [ctx.tick, revision]);
 
   const changeProgram = value => {
     if (!data) return;
@@ -225,6 +208,6 @@ export default function CirculationPanel({ ctx }) {
       {!data.admin && <p className="circ-admin-hint"><KeyRound size={13}/>{t('circ.adminMissing')}</p>}
       {data.zip && <div className="circ-actions"><span>{t('circ.localOnly')}</span><Button kind="primary" icon={Save} disabled={!data.admin || !changed || busy} onClick={() => { setDialogError(null); setConfirm(true); }}>{t('circ.save')}</Button></div>}
     </>}
-    <PasswordDialog open={confirm} onClose={() => { setConfirm(false); setDialogError(null); }} onConfirm={finish} busy={busy} error={dialogError} target={target} adminHint={!data?.admin ? t('circ.adminMissing') : null}/>
+    <AdminPasswordDialog open={confirm} onClose={() => { setConfirm(false); setDialogError(null); }} onConfirm={finish} busy={busy} error={dialogError} title={t('circ.confirmTitle')} body={t('circ.confirmBody', target)} adminHint={!data?.admin ? t('circ.adminMissing') : null}/>
   </Pane>;
 }

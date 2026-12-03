@@ -17,6 +17,7 @@ import { CardOrderDialog, CardOrderTrigger, useCardOrder } from '../card-order.j
 import GeneralSettings from '../general-settings.jsx';
 import DhwCycles from './dhw-cycles.jsx';
 import CirculationPanel from './circulation.jsx';
+import DhwUsage from './dhw-usage.jsx';
 const EnergyPage = lazy(() => import('./energy.jsx'));
 const HeatingCurvePage = lazy(() => import('./curve.jsx'));
 import { co2Quality, climatePoints, climateQuery, readingQuality } from '../ventilation-logic.js';
@@ -451,7 +452,7 @@ function Control({ ctx, water }) {
     if (m.returnTarget) qById[m.returnTarget.parameterId] = { key: 'key', label: t('control.setpoint') };
   }
   const pageId = water ? 'water' : 'heat';
-  const cardIds = [`${pageId}.overview`, `${pageId}.trend`, ...(water ? [`${pageId}.legionella`] : []), `${pageId}.settings`, ...(water ? [`${pageId}.cycles`, `${pageId}.circulation`] : [])];
+  const cardIds = [`${pageId}.overview`, `${pageId}.trend`, ...(water ? [`${pageId}.legionella`] : []), `${pageId}.settings`, ...(water ? [`${pageId}.cycles`, `${pageId}.usage`, `${pageId}.circulation`] : [])];
   const layout = useCardOrder(pageId, cardIds);
   const overviewCard = <>{ctx.visuals === 'off' && <p className="nx-plan-summary">{stateSentence(state, Boolean(online))}</p>}
 <div className={`nx-split${ctx.visuals === 'off' ? ' is-single' : ''}`}>
@@ -473,13 +474,14 @@ function Control({ ctx, water }) {
 </Pane>;
   const cyclesCard = water ? <DhwCycles ctx={ctx}/> : null;
   const circulationCard = water ? <CirculationPanel ctx={ctx}/> : null;
-  const cards = { [`${pageId}.overview`]: overviewCard, [`${pageId}.trend`]: trendCard, [`${pageId}.legionella`]: legionellaCard, [`${pageId}.settings`]: settingsCard, [`${pageId}.cycles`]: cyclesCard, [`${pageId}.circulation`]: circulationCard };
+  const usageCard = water ? <DhwUsage ctx={ctx}/> : null;
+  const cards = { [`${pageId}.overview`]: overviewCard, [`${pageId}.trend`]: trendCard, [`${pageId}.legionella`]: legionellaCard, [`${pageId}.settings`]: settingsCard, [`${pageId}.cycles`]: cyclesCard, [`${pageId}.usage`]: usageCard, [`${pageId}.circulation`]: circulationCard };
   const cardItems = [
     { id: `${pageId}.overview`, title: t('layout.planAndReadings'), detail: t('layout.pairDetail') },
     { id: `${pageId}.trend`, title: t('overview.trend') },
     ...(water ? [{ id: `${pageId}.legionella`, title: t('legionella.title') }] : []),
     { id: `${pageId}.settings`, title: t('control.settings') },
-    ...(water ? [{ id: `${pageId}.cycles`, title: t('dhw.title') }, { id: `${pageId}.circulation`, title: t('circ.title') }] : [])
+    ...(water ? [{ id: `${pageId}.cycles`, title: t('dhw.title') }, { id: `${pageId}.usage`, title: t('usage.title') }, { id: `${pageId}.circulation`, title: t('circ.title') }] : [])
   ];
 
   return <>

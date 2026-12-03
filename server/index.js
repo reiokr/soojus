@@ -17,6 +17,7 @@ import { energyReport, MAX_DAYS } from './energy.js';
 import { ensurePriceTable, syncPrices, pricesFor } from './prices.js';
 import { buildHeatingCurve } from './heating-curve.js';
 import { buildDhwCycles } from './dhw-cycles.js';
+import { analyzeDhwUsage } from './dhw-usage.js';
 import { NOTIFY_KEY, NOTIFY_LOG_KEY, parseNotifications, publicNotifications, dueAlerts, dueNotifications, sendSms, kdeconnectDevices, notificationChannelReady } from './notifications.js';
 import { createPushStore } from './push.js';
 import { createLogger } from './log.js';
@@ -500,6 +501,24 @@ app.get('/api/dhw/cycles', async (req, res) => {
   const result = buildDhwCycles(rows.map(row => ({ time: `${row.minute}:00.000Z`, ...row })), { now: to.getTime() });
   res.json({ from: from.toISOString(), to: to.toISOString(), days, ...result });
 });
+// Tarbevee kasutuse muster: tõmbesündmuste sagedus nädalapäeva ja tunni kaupa.
+const usageCache = new Map();
+app.get('/api/dhw/usage', async (req, res) => {
+  const device = String(req.query.device || '');
+  await historyDevice(device);
+  const days = Math.max(1, Math.min(30, Number(req.query.days) || 30));
+  const key = `${device}|${days}`;
+  const cached = usageCache.get(key);
+  if (cached && Date.now() - cached.at < 300000) return res.json(cached.data);
+  const to = new Date(), from = new Date(to.getTime() - days * DAY_MS);
+  const rows = db.prepare(`SELECT substr(time,1,16) AS minute, AVG(value) AS water
+    FROM samples WHERE device=? AND point='6' AND time>=? AND time<?
+    GROUP BY minute ORDER BY minute`).all(device, from.toISOString(), to.toISOString());
+  const data = analyzeDhwUsage(rows, { days, now: to.getTime() });
+  usageCache.set(key, { at: Date.now(), data });
+  res.json(data);
+});
+
 // Küttekõver: tagasivoolu siht (2) välisõhu (5) suhtes + tegelikud tööpunktid.
 app.get('/api/heating-curve', async (req, res) => {
   const device = String(req.query.device || '');

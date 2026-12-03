@@ -675,6 +675,28 @@ export default {
     lastChange: 'Viimane muudatus: {time} · varukoopia {file}', restore: 'Taasta eelmine',
     localOnly: 'Kirjutamine käib ainult kohaliku Luxtroniku kaudu.'
   },
+  usage: {
+    title: 'Tarbevee kasutuse muster',
+    subtitle: 'Tõmbesündmuste sagedus kellaaja järgi viimase {days} päeva jooksul.',
+    period: 'Ajavahemik', period7: '7 päeva', period30: '30 päeva',
+    loading: 'Laadin tarbevee kasutust…', error: 'Kasutust ei saanud laadida: {error}',
+    noEvents: 'Valitud perioodil ei tuvastatud tõmbeid. Proovi pikemat perioodi.',
+    lowCoverage: 'Andmete katvus on madal ({percent}%). Soovitus võib olla ebausaldusväärne.',
+    emptyGroup: 'Ühes rühmas ei tuvastatud tõmbeid – soovituse rakendamine jätab selle ajakava tühjaks.',
+    events: 'tõmmet', days: 'päeva', coverage: 'Andmete katvus {percent}%',
+    coverageCurrent: 'Praegune ajakava katab {percent}% tõmmetest', coverageSuggested: 'Soovitus katab {percent}% tõmmetest',
+    legendCurrent: 'Praegune ajakava', legendSuggested: 'Soovitus', eventsPerDay: 'kuni {value} sündmust/päev',
+    heatmap: 'Tõmbesündmuste sagedus nädalapäeva ja tunni kaupa',
+    tooltip: '{day} {hour}:00 · {perDay} sündmust/päev · {events} sündmust, {days} päeval', profileTooltip: '{day} {hour}:00 · {perDay} sündmust/päev',
+    profile: 'Ööpäevane profiil', weekdays: 'Tööpäevad', weekend: 'Nädalavahetus',
+    suggested: 'Soovitatud aknad', scheduleWeekdays: 'Tööpäevad (E–R)', scheduleWeekend: 'Nädalavahetus (L–P)',
+    note: 'Tõmbed on tuletatud tarbevee temperatuuri langusest. Ühe tõmbe suurus sagedust ei mõjuta.',
+    apply: 'Rakenda soovitus', applyHint: 'Soovitus kirjutatakse pumbale parooli ja varukoopiaga.',
+    adminMissing: 'Muutmiseks on vaja serveri administraatori parooli.',
+    circMissing: 'Tsirkulatsiooni ajakava muutmiseks peab Luxtroniku ühendus olema seadistatud.',
+    confirmTitle: 'Kinnita soovitatud ajakava', confirmBody: 'Rakendad programmi 5+2: {windows}. Enne kirjutamist tehakse varukoopia.',
+    applied: 'Soovitatud ajakava rakendatud.'
+  },
   curve: {
     title: 'Küttekõver', summary: 'Kokkuvõte', chartTitle: 'Kõver ja tööpunktid', period: 'Ajavahemik', loading: 'Laadin küttekõverat…',
     outdoor: 'Välisõhk', target: 'Tagasivoolu siht', returnNow: 'Tegelik tagasivool', deviation: 'Erinevus sihist', compressorOff: 'kompressor seisab',

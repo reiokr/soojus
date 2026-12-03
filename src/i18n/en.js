@@ -675,6 +675,28 @@ export default {
     lastChange: 'Last change: {time} · backup {file}', restore: 'Restore previous',
     localOnly: 'Writing happens only through the local Luxtronik interface.'
   },
+  usage: {
+    title: 'DHW usage pattern',
+    subtitle: 'Draw event frequency by time of day over the last {days} days.',
+    period: 'Period', period7: '7 days', period30: '30 days',
+    loading: 'Loading DHW usage…', error: 'Could not load usage: {error}',
+    noEvents: 'No draw events detected in the selected period. Try a longer period.',
+    lowCoverage: 'Data coverage is low ({percent}%). The suggestion may be unreliable.',
+    emptyGroup: 'No draw events were detected in one group – applying the suggestion leaves that schedule empty.',
+    events: 'draws', days: 'days', coverage: 'Data coverage {percent}%',
+    coverageCurrent: 'The current schedule covers {percent}% of draws', coverageSuggested: 'The suggestion covers {percent}% of draws',
+    legendCurrent: 'Current schedule', legendSuggested: 'Suggestion', eventsPerDay: 'up to {value} events/day',
+    heatmap: 'Draw event frequency by weekday and hour',
+    tooltip: '{day} {hour}:00 · {perDay} events/day · {events} events, {days} days', profileTooltip: '{day} {hour}:00 · {perDay} events/day',
+    profile: 'Daily profile', weekdays: 'Weekdays', weekend: 'Weekend',
+    suggested: 'Suggested windows', scheduleWeekdays: 'Weekdays (Mon–Fri)', scheduleWeekend: 'Weekend (Sat–Sun)',
+    note: 'Draws are inferred from the DHW temperature drop. The size of a single draw does not affect the frequency.',
+    apply: 'Apply suggestion', applyHint: 'The suggestion is written to the pump with a password and backup.',
+    adminMissing: 'Changing requires the server administrator password.',
+    circMissing: 'The local Luxtronik connection is required to apply the circulation schedule.',
+    confirmTitle: 'Confirm suggested schedule', confirmBody: 'This applies the 5+2 program: {windows}. A backup is made before writing.',
+    applied: 'Suggested schedule applied.'
+  },
   curve: {
     title: 'Heating curve', summary: 'Summary', chartTitle: 'Curve and operating points', period: 'Period', loading: 'Loading the heating curve…',
     outdoor: 'Outdoor', target: 'Return target', returnNow: 'Actual return', deviation: 'Deviation from target', compressorOff: 'compressor is off',
