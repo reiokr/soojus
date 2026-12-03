@@ -112,7 +112,7 @@ function usePlanNotes(ctx) {
     try { await api('/dhw/notice/ack', { method: 'POST', body: '{}' }); ctx.lux?.reload?.(); }
     catch (e) { ctx.notify?.(e.message, true); }
   };
-  if (usageNotice) notes.push({ custom: true, dismiss: dismissUsageNotice, tone: 'info', text: t('overview.usagePattern', { recent: Math.round((usageNotice.recentCoverage ?? 0) * 100), baseline: Math.round((usageNotice.baselineCoverage ?? 0) * 100) }), action: [t('overview.view'), 'water'] });
+  if (usageNotice) notes.push({ custom: true, dismiss: dismissUsageNotice, dismissLabel: t('usage.noticeDismiss'), tone: 'info', text: t('overview.usagePattern', { recent: Math.round((usageNotice.recentCoverage ?? 0) * 100), baseline: Math.round((usageNotice.baselineCoverage ?? 0) * 100) }), action: [t('overview.view'), 'water'] });
   const lastError = ctx.lux?.view?.errors?.[0];
   const errorAcked = lastError && ctx.lux.view.errorsAck && Date.parse(lastError.time) <= Date.parse(ctx.lux.view.errorsAck);
   const hideError = async () => { try { ctx.lux.setView(await api('/luxtronik/errors/ack', { method: 'POST', body: '{}' })); } catch (e) { ctx.notify?.(e.message, true); } };
@@ -187,7 +187,7 @@ function Overview({ ctx }) {
   return <>
     <section className="nx-hero">
       <CardOrderTrigger onClick={layout.openDialog} hero/>
-      {shownNotes.length > 0 ? <ul className="nx-notes">{shownNotes.map((n, i) => <li key={n.id ?? i} className={n.tone}><AlertCircle size={16}/><span>{n.text}</span><button type="button" className="nx-link nx-dismiss" onClick={() => hide(n)} aria-label={n.custom ? t('overview.hideError') : t('overview.hideNote', { text: n.text })}>{t('overview.hide')}</button>{n.action && <button type="button" className="nx-link" onClick={() => ctx.navigate(n.action[1])}>{n.action[0]} <ArrowRight size={13}/></button>}</li>)}</ul> : notes.length === 0 && <AllGood text={t('overview.allgood')}/>}
+      {shownNotes.length > 0 ? <ul className="nx-notes">{shownNotes.map((n, i) => <li key={n.id ?? i} className={n.tone}><AlertCircle size={16}/><span>{n.text}</span><button type="button" className="nx-link nx-dismiss" onClick={() => hide(n)} aria-label={n.custom ? (n.dismissLabel || t('overview.hideError')) : t('overview.hideNote', { text: n.text })}>{t('overview.hide')}</button>{n.action && <button type="button" className="nx-link" onClick={() => ctx.navigate(n.action[1])}>{n.action[0]} <ArrowRight size={13}/></button>}</li>)}</ul> : notes.length === 0 && <AllGood text={t('overview.allgood')}/>}
     </section>
     <div className="nx-overview">
     {ctx.visuals === 'off'
