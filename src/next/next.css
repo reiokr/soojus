@@ -3435,3 +3435,38 @@ html[data-theme="dark"] .en-tip::after { border-top-color: #e9eef3; }
 .nx-diag-list li.bad svg { color: var(--nx-heat); }
 .nx-diag-list li.info { border-color: var(--nx-water); background: color-mix(in srgb, var(--nx-water) 9%, transparent); }
 .nx-diag-list li.info svg { color: var(--nx-water); }
+
+/* Tarbevee tsirkulatsioonipump (Luxtronik ZIP) */
+.circ-status { display: flex; align-items: flex-start; gap: 18px 30px; flex-wrap: wrap; margin: 4px 0 14px; }
+.circ-status > div { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.circ-status small { display: block; color: var(--muted); font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.circ-status b { display: block; margin-top: 2px; font-size: 14px; }
+.circ-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--nx-line); border-radius: 8px; color: var(--nx-water); flex-shrink: 0; }
+.circ-schedule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 10px 0 4px; padding: 12px 14px; border: 1px solid var(--nx-line); border-radius: 6px; background: color-mix(in srgb, var(--nx-paper) 55%, transparent); }
+.circ-schedule section:only-child { grid-column: 1 / -1; }
+.circ-schedule h3 { margin: 0 0 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.circ-windows { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px 7px; }
+.circ-windows li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid var(--nx-line); border-radius: 4px; background: var(--surface); font-size: 12px; font-variant-numeric: tabular-nums; }
+.circ-windows svg { color: var(--muted); }
+.circ-empty, .circ-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.circ-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 14px 0 6px; }
+.circ-form .field { margin: 0; }
+.circ-last { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 10px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.circ-last .text-button { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; }
+.circ-admin-hint { display: flex; align-items: flex-start; gap: 6px; margin: 10px 0 0; padding: 9px 11px; border: 1px solid color-mix(in srgb, var(--orange) 40%, var(--nx-line)); border-radius: 5px; background: color-mix(in srgb, var(--orange) 7%, transparent); color: var(--muted); font-size: 12px; line-height: 1.5; }
+.circ-admin-hint svg { color: var(--orange); flex-shrink: 0; margin-top: 1px; }
+.circ-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.circ-actions > span { color: var(--muted); font-size: 11.5px; }
+.circ-dialog { width: min(480px, calc(100% - 32px)); }
+.circ-dialog-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.circ-dialog-head h2 { margin: 0; font-size: 19px; line-height: 1.35; }
+.circ-dialog-head p { margin-top: 5px; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+.circ-dialog-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: var(--canvas); color: var(--teal); flex-shrink: 0; }
+.circ-backup-note { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.circ-backup-note svg { color: var(--nx-ok); flex-shrink: 0; margin-top: 1px; }
+.circ-dialog .field-help { margin: -8px 0 12px; }
+@media (max-width: 700px) {
+  .circ-schedule, .circ-form { grid-template-columns: minmax(0, 1fr); }
+  .circ-actions { align-items: stretch; }
+  .circ-actions .button { width: 100%; }
+}

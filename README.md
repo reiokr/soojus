@@ -61,7 +61,7 @@ Mõlema liidese ülariba hammasratta nupp (**Üldseaded**) avab väikese menüü
 
 Osa kaarte saab pealkirja klõpsates kokku klappida, et leht oleks lühem. Avatud/suletud seis jääb brauserisse meelde (`localStorage` võti `soojus.panes`) ja säilib ka pärast lehe uuestilaadimist. Kaardid on lapitavad mõlemas liideses:
 
-- **Tarbevesi:** *Legionella programm*, *Seadistused* ja *Tarbevee tsüklid*.
+- **Tarbevesi:** *Legionella programm*, *Seadistused*, *Tarbevee tsüklid* ja *Tarbevee tsirkulatsioon*.
 - **Energia:** kõik kaardid peale *Kokkuvõtte* – *Selle kuu prognoos*, *Kogu mõõtepunkt*, *Pakettide võrdlus*, *Päevane energia* ja *Päevade kaupa*.
 - **Vigade analüüs:** *Raport tehnikule*, *Vigade loend* ja *Vea kontekst* (kokkuvõte jääb alati avatuks).
 - **Seaded ja ühendus:** kõik kaardid – *Üldseaded*, *Keel*, *Muusika*, *Nutikad teavitused*, *Varukoopia ja taastamine*, *Asukoht ja ilm*, *Soojuspumba kohtvõrguliides*, *myUplinki ühendus*, *Ühendamise juhend*, *Kohalik andmelogi* ja *Muudatuste ajalugu*. *Üldseaded* ja *Keel* on esimesed; muusika, teavitused, varukoopia ning asukoht ja ilm tulevad nende järel.
@@ -75,6 +75,16 @@ Lehtedel, kus on kaarte, on pealkirja real paremal nupp **Paiguta kaarte** (Kodu
 - Kahe veeru plokid liiguvad ühe tervikuna: *myUplinki ühendus + Ühendamise juhend* seadetes ning *Maja plaan ja näidud* Kütte/Tarbevee lehel.
 - Režiim on saadaval uues liideses; seadete leht on mõlemas liideses ühine, seega seal töötab see ka klassikalises vaates. *Minu seade*, *Küttekõver*, *Kõik parameetrid*, *Ventilatsioon*, *Teavitused* ja *Elav kodu* jäävad puutumata.
 - Uued kaardid (nt andmetega ilmuva prognoosi või konteksti kaart) lisanduvad salvestatud järjekorra lõppu; kui järjekorda pole veel salvestatud, järgitakse vaikejärjekorda.
+
+### Tarbevee tsirkulatsioonipump
+
+Tarbevee lehel on kaart **Tarbevee tsirkulatsioon**, mis loeb Luxtronikust tsirkulatsioonipumba (OUT2 = ZIP) praeguse tsükli ja ajakava. Muuta saab **tööaega ja pausi tsüklis**; ajakava aknad on esialgu ainult lugemiseks.
+
+- Kirjutamine käib otse kohaliku Luxtroniku kaudu (port 8889), mitte myUplinki kaudu — myUplink ei toeta selle seadme ajagraafikuid (`setScheduleWeekly` puudub).
+- Enne iga muudatust tehakse täisvarukoopia `data/lux-params/circulation-<aeg>.json`; vanad ja uued väärtused ning varukoopia fail salvestatakse ka muudatuste ajalukku.
+- Muudatus nõuab serveripoolset parooli `SOOJUS_ADMIN_PASSWORD` (seadista `deploy/.env`-is ja taaskäivita konteiner). Parooli ei saadeta brauserile ega salvestata sinna. Dockeri sees ei saa kontrollida hosti Linuxi root-parooli; soovi korral pane muutujaks sama parool, mida kasutad serveri haldamiseks.
+- Kui `SOOJUS_ADMIN_PASSWORD` puudub, on kaart ainult lugemiseks. Kui Luxtroniku OUT2 on BLP (tarbevee laadimispump), siis tsirkulatsioonipumba seadeid ei pakuta.
+- Ajakava akende muutmine rakenduses on järgmine samm; praegu näidatakse aktiivset programmi (nt tööpäevad + nädalavahetus) ja aknaid.
 
 ### Elav kodu
 

@@ -374,6 +374,29 @@ test('DHW cycle view shows heating cycles and pauses', async ({ page, request })
   await expect(page.locator('.dhw-cycle-row').first()).toBeVisible();
 });
 
+test('DHW circulation card shows the Luxtronik schedule and confirms changes with a password', async ({ page }) => {
+  const view = {
+    configured: true, admin: true, last: null, zip: true, zipRaw: 0, program: 1, mode: '5+2', onMinutes: 5, offMinutes: 10,
+    schedule: { weekdays: [{ start: '07:00', end: '08:30', startSec: 25200, endSec: 30600 }], weekend: [{ start: '09:00', end: '09:30', startSec: 32400, endSec: 34200 }] }
+  };
+  await page.route('**/api/luxtronik/circulation', route => route.request().method() === 'POST'
+    ? route.fulfill({ json: { ok: true, changed: true, view: { ...view, onMinutes: 6 } } })
+    : route.fulfill({ json: view }));
+  await page.goto('/?ui=next&page=water');
+  const card = page.locator('.pane', { hasText: 'Tarbevee tsirkulatsioon' });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('07:00–08:30');
+  await expect(card).toContainText('09:00–09:30');
+  await card.getByLabel('Tööaeg tsüklis (min)').selectOption('6');
+  await card.getByRole('button', { name: 'Salvesta tsükli ajad' }).click();
+  const dialog = page.locator('.circ-dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Administraatori parool').fill('test-parool');
+  await dialog.getByRole('button', { name: 'Kinnita ja salvesta' }).click();
+  await expect(card.locator('[role=status]')).toHaveText('Tsirkulatsioonipumba tsükkel salvestatud.');
+  await expect(card).toContainText('6 min töö');
+});
+
 test('Elav kodu renders a live canvas, reacts to demo modes and the clock slider without errors', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => localStorage.setItem('soojus.ui', 'next'));

@@ -651,6 +651,27 @@ export default {
     stoppedBefore: 'The cycle stopped before the target. The pause reason is not exposed by the API — it may be the maximum charge time, a heating demand or a protection pause.',
     note: 'The API does not expose the pause reason. If a cycle repeatedly stops short of the target, check the maximum DHW charge time, the sensor and the valve.'
   },
+  circ: {
+    title: 'DHW circulation',
+    subtitle: 'Circulation pump cycle: {on} min run · {off} min pause.',
+    loading: 'Loading circulation settings…', error: 'Could not load circulation settings: {error}',
+    notZip: 'Luxtronik OUT2 is BLP (DHW charging pump), not a circulation pump. Circulation settings cannot be changed.',
+    current: 'Current cycle', run: 'run', pause: 'pause',
+    on: 'Run time per cycle (min)', off: 'Pause per cycle (min)', continuous: 'continuous (0 min pause)',
+    programLabel: 'Schedule program', programs: { week: 'Every day', '5+2': 'Weekdays + weekend', days: 'Per day' },
+    everyDay: 'Every day', weekdays: 'Weekdays (Mon–Fri)', weekend: 'Weekend (Sat–Sun)', today: 'Today',
+    noWindows: 'No active release windows — the pump will not run.',
+    daysNote: 'Per-day schedule windows are shown on the pump control panel; today is shown here.',
+    invalid: 'The current value is outside the allowed range. Choose a new run or pause time.',
+    save: 'Save cycle times', saved: 'Circulation pump cycle saved.', unchanged: 'The values were already the same.',
+    adminMissing: 'Changing requires the server administrator password (SOOJUS_ADMIN_PASSWORD).',
+    confirmTitle: 'Confirm circulation change', confirmBody: 'This writes directly to the heat pump: {on} min run / {off} min pause.',
+    backupNote: 'A full settings backup is made before writing.',
+    password: 'Administrator password', passwordHint: 'The server password set with the SOOJUS_ADMIN_PASSWORD environment variable.',
+    confirm: 'Confirm and save', cancel: 'Cancel',
+    lastChange: 'Last change: {time} · backup {file}', restore: 'Restore previous',
+    localOnly: 'Writing happens only through the local Luxtronik interface.'
+  },
   curve: {
     title: 'Heating curve', summary: 'Summary', chartTitle: 'Curve and operating points', period: 'Period', loading: 'Loading the heating curve…',
     outdoor: 'Outdoor', target: 'Return target', returnNow: 'Actual return', deviation: 'Deviation from target', compressorOff: 'compressor is off',

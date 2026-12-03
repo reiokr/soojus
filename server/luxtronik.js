@@ -6,6 +6,7 @@ import net from 'node:net';
 // võrreldes kinnitatud myUplinki väärtustega, soojakandja väljad (19, 20) järgivad sama järjestust.
 export class LuxtronikError extends Error {}
 
+const WRITE_PARAMETER = 3002;
 const READ_CALCULATIONS = 3004;
 const READ_PARAMETERS = 3003;
 
@@ -28,6 +29,33 @@ export function readLuxParametersRaw({ host, port = 8889, timeout = 6000 }) {
       if (count < 60 || count > 5000) return finish(reject, new LuxtronikError('Vastus oli ootamatu pikkusega.'));
       if (buf.length < 8 + count * 4) return;
       finish(resolve, Array.from({ length: count }, (_, i) => buf.readInt32BE(8 + i * 4)));
+    });
+  });
+}
+
+// Kirjutab ühe parameetri (käsk 3002: käsk + parameetri indeks + väärtus, kõik int32 BE).
+// Vastus on käsk + kinnitatud väärtus. Kasutame ainult valge nimekirja kaudu (server/circulation.js).
+export function writeLuxParameterRaw({ host, port = 8889, timeout = 6000, index, value }) {
+  if (!Number.isInteger(index) || index < 0 || index > 10000) return Promise.reject(new LuxtronikError('Vigane parameetri indeks.'));
+  if (!Number.isInteger(value) || value < -2147483648 || value > 2147483647) return Promise.reject(new LuxtronikError('Vigane parameetri väärtus.'));
+  return new Promise((resolve, reject) => {
+    const socket = net.connect({ host, port });
+    let buf = Buffer.alloc(0), done = false;
+    const finish = (fn, result) => { if (done) return; done = true; clearTimeout(timer); socket.destroy(); fn(result); };
+    const timer = setTimeout(() => finish(reject, new LuxtronikError('Soojuspump ei vastanud kirjutamisele õigel ajal.')), timeout);
+    socket.on('connect', () => {
+      const req = Buffer.alloc(12);
+      req.writeInt32BE(WRITE_PARAMETER, 0); req.writeInt32BE(index, 4); req.writeInt32BE(value, 8);
+      socket.write(req);
+    });
+    socket.on('error', e => finish(reject, new LuxtronikError(`Ühendus ebaõnnestus: ${e.code || e.message}.`)));
+    socket.on('close', () => finish(reject, new LuxtronikError('Ühendus suleti enne vastust.')));
+    socket.on('data', chunk => {
+      buf = Buffer.concat([buf, chunk]);
+      if (buf.length < 8) return;
+      const cmd = buf.readInt32BE(0), confirmed = buf.readInt32BE(4);
+      if (cmd !== WRITE_PARAMETER) return finish(reject, new LuxtronikError('Ootamatu vastus kirjutamisele.'));
+      finish(resolve, confirmed);
     });
   });
 }

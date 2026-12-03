@@ -4,8 +4,9 @@ import { mkdirSync, chmodSync, readdirSync, readFileSync, existsSync, statSync, 
 import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readLuxtronik, luxValues, errorName, LUX_ID, LUX_MAP, overlayDirect, verifyMapping, isUsable, votePower, updatePowerChoice } from './luxtronik.js';
+import { readLuxtronik, readLuxParametersRaw, writeLuxParameterRaw, luxValues, errorName, LUX_ID, LUX_MAP, overlayDirect, verifyMapping, isUsable, votePower, updatePowerChoice } from './luxtronik.js';
 import { buildLuxParameterSnapshot, keyLuxParameters, listLuxParameterSnapshots, readLuxParameterChanges, readLuxParameterSnapshot, saveLuxParameterSnapshot, snapshotLuxParametersIfDue } from './lux-parameters.js';
+import { parseCirculation, validateCycles, writeCirculation } from './circulation.js';
 import { createWeather, searchPlaces, WeatherError } from './weather.js';
 import { validatePlace, DEFAULT_PLACE } from '../src/weather-logic.js';
 import { readAirobot, airobotValues, isPrivateIPv4, decodeErrors, effectiveMode, MODE_TEXT, parseControl, applyControl, parseSettings, applySettings, ControlError } from './airobot.js';
@@ -653,6 +654,70 @@ app.get('/api/location/search', async (req, res) => {
 });
 app.get('/api/weather', async (req, res) => { const place = placeView(); res.json({ location: place, source: 'Open-Meteo', ...await weatherFor(place) }); });
 app.get('/api/luxtronik', (req, res) => res.json(luxView()));
+
+// Tarbevee tsirkulatsioonipump (Luxtronik ZIP). Kirjutamine on valge nimekirjaga
+// ja nõuab serveripoolset administraatori parooli; enne kirjutamist tehakse täisvarukoopia.
+const circulationCache = { at: 0, host: null, view: null };
+const adminAttempts = new Map();
+let circulationBusy = false;
+const adminConfigured = () => Boolean(process.env.SOOJUS_ADMIN_PASSWORD);
+function requireAdmin(req) {
+  const expected = process.env.SOOJUS_ADMIN_PASSWORD;
+  if (!expected) throw new AppError('Administraatori parool on seadistamata. Lisa serveri .env-i SOOJUS_ADMIN_PASSWORD.', 503);
+  const key = req.ip || 'unknown', now = Date.now();
+  const attempt = adminAttempts.get(key);
+  if (attempt?.blockedUntil > now) throw new AppError('Liiga palju valesid katseid. Proovi 15 minuti pärast.', 429);
+  const digest = value => createHash('sha256').update(value).digest();
+  const given = String(req.body?.password || '');
+  if (!given || !timingSafeEqual(digest(given), digest(expected))) {
+    const count = (attempt?.count || 0) + 1;
+    adminAttempts.set(key, { count, blockedUntil: count >= 5 ? now + 15 * 60000 : 0 });
+    throw new AppError('Vale administraatori parool.', 401);
+  }
+  adminAttempts.delete(key);
+}
+async function circulationView(force = false) {
+  const cfg = luxConfig();
+  if (!cfg?.host) throw new AppError('Soojuspumba kohtvõrguliides pole seadistatud.', 404);
+  if (!force && circulationCache.host === cfg.host && Date.now() - circulationCache.at < 30000 && circulationCache.view) return circulationCache.view;
+  const view = { configured: true, host: cfg.host, admin: adminConfigured(), last: getSetting('luxCirculationLast') || null, ...parseCirculation(await readLuxParametersRaw({ host: cfg.host })) };
+  Object.assign(circulationCache, { at: Date.now(), host: cfg.host, view });
+  return view;
+}
+app.get('/api/luxtronik/circulation', async (req, res) => { res.json(await circulationView()); });
+app.post('/api/luxtronik/circulation', async (req, res) => {
+  requireAdmin(req);
+  if (circulationBusy) throw new AppError('Eelmine kirjutus on veel pooleli. Proovi hetke pärast uuesti.', 409);
+  let target;
+  try { target = validateCycles(req.body); } catch (e) { throw new AppError(e.message, 400); }
+  const cfg = luxConfig();
+  if (!cfg?.host) throw new AppError('Soojuspumba kohtvõrguliides pole seadistatud.', 404);
+  circulationBusy = true;
+  try {
+    const before = parseCirculation(await readLuxParametersRaw({ host: cfg.host }));
+    if (!before.zip) throw new AppError('Luxtroniku OUT2 on BLP (tarbevee laadimispump), mitte tsirkulatsioonipump.', 409);
+    if (before.onMinutes === target.on && before.offMinutes === target.off) return res.json({ ok: true, changed: false, view: await circulationView(true) });
+    // Enne kirjutamist täisvarukoopia; kui see ebaõnnestub, ei kirjutata midagi.
+    let backup, backupFile;
+    try {
+      const snapshot = await buildLuxParameterSnapshot({ host: cfg.host });
+      backup = saveLuxParameterSnapshot(snapshot, luxParamsDir);
+      // Iga kirjutuse eel eraldi täisvarukoopia, sest päevane snapshot võib olla hommikune.
+      backupFile = path.join(luxParamsDir, `circulation-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+      writeFileSync(backupFile, readFileSync(backup.latest), { mode: 0o600 });
+    } catch (e) { throw new AppError(`Varukoopiat ei saanud teha, seetõttu ei muudetud midagi: ${e.message}`, 502); }
+    let result;
+    try {
+      result = await writeCirculation({ host: cfg.host, onMinutes: target.on, offMinutes: target.off, read: readLuxParametersRaw, write: writeLuxParameterRaw });
+    } catch (e) { throw new AppError(`Kirjutamine ebaõnnestus: ${e.message}`, 502); }
+    const last = { time: new Date().toISOString(), host: cfg.host, before: { onMinutes: result.before.onMinutes, offMinutes: result.before.offMinutes }, after: { onMinutes: result.after.onMinutes, offMinutes: result.after.offMinutes }, backup: backupFile };
+    setSetting('luxCirculationLast', last);
+    audit(LUX_ID, 'circulation-write', { ...last, changed: result.changed });
+    circulationCache.at = 0;
+    res.json({ ok: true, changed: result.changed, backup: backupFile, last, view: await circulationView(true) });
+  } finally { circulationBusy = false; }
+});
+
 // 3003 seadete päevane snapshot: nimekiri + olulisemad väärtused. Täisversioon: /api/luxtronik/parameters/latest
 app.get('/api/luxtronik/parameters', (req, res) => {
   const latest = readLuxParameterSnapshot(luxParamsDir, 'latest');

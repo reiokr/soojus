@@ -651,6 +651,27 @@ export default {
     stoppedBefore: 'Tsükkel lõppes enne sihti. Pausi põhjus ei ole API kaudu nähtav — see võib olla maksimaalne laadimisaeg, küttetarve või kaitsepaus.',
     note: 'Pausi põhjust avalik API ei näita. Kui tsükkel jääb korduvalt sihist lühemaks, kontrolli tarbevee maksimaalset laadimisaega, andurit ja klappi.'
   },
+  circ: {
+    title: 'Tarbevee tsirkulatsioon',
+    subtitle: 'Tsirkulatsioonipumba tsükkel: {on} min töö · {off} min paus.',
+    loading: 'Laadin tsirkulatsiooni seadeid…', error: 'Tsirkulatsiooni seadeid ei saanud lugeda: {error}',
+    notZip: 'Luxtroniku OUT2 on BLP (tarbevee laadimispump), mitte tsirkulatsioonipump. Tsirkulatsiooni seadeid ei saa muuta.',
+    current: 'Praegune tsükkel', run: 'töö', pause: 'paus',
+    on: 'Tööaeg tsüklis (min)', off: 'Paus tsüklis (min)', continuous: 'pidev (0 min pausi)',
+    programLabel: 'Ajakava programm', programs: { week: 'Iga päev', '5+2': 'Tööpäevad + nädalavahetus', days: 'Päevade kaupa' },
+    everyDay: 'Iga päev', weekdays: 'Tööpäevad (E–R)', weekend: 'Nädalavahetus (L–P)', today: 'Täna',
+    noWindows: 'Aktiivseid lülitusaknaid pole – pump ei käivitu.',
+    daysNote: 'Päevaprogrammi aknad on nähtavad pumba juhtpaneelil; siin kuvatakse tänast päeva.',
+    invalid: 'Praegune väärtus ei ole lubatud vahemikus. Vali uus töö- või pausiaeg.',
+    save: 'Salvesta tsükli ajad', saved: 'Tsirkulatsioonipumba tsükkel salvestatud.', unchanged: 'Väärtused olid juba samad.',
+    adminMissing: 'Muutmiseks on vaja serveri administraatori parooli (SOOJUS_ADMIN_PASSWORD).',
+    confirmTitle: 'Kinnita tsirkulatsiooni muudatus', confirmBody: 'Kirjutad otse soojuspumbale: {on} min töö / {off} min paus.',
+    backupNote: 'Enne kirjutamist tehakse seadetest täisvarukoopia.',
+    password: 'Administraatori parool', passwordHint: 'Serveri parool, mis on seatud keskkonnamuutujaga SOOJUS_ADMIN_PASSWORD.',
+    confirm: 'Kinnita ja salvesta', cancel: 'Tühista',
+    lastChange: 'Viimane muudatus: {time} · varukoopia {file}', restore: 'Taasta eelmine',
+    localOnly: 'Kirjutamine käib ainult kohaliku Luxtroniku kaudu.'
+  },
   curve: {
     title: 'Küttekõver', summary: 'Kokkuvõte', chartTitle: 'Kõver ja tööpunktid', period: 'Ajavahemik', loading: 'Laadin küttekõverat…',
     outdoor: 'Välisõhk', target: 'Tagasivoolu siht', returnNow: 'Tegelik tagasivool', deviation: 'Erinevus sihist', compressorOff: 'kompressor seisab',
