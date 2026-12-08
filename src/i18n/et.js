@@ -545,7 +545,7 @@ export default {
     monthlyHint: 'Kuutasu on mõõtepunkti ühine kulu, mitte ainult soojuspumba oma.',
     effective: 'Päev {day} €/kWh · Öö {night} €/kWh (koos KM-ga)', fixed: 'Kuutasu {value} €/kuu (koos KM-ga)',
     includesFixed: 'sisaldab kuutasu {value} €',
-    detailHint: 'Sisesta arve komponendid. Müüja energia hind, bilansihaldus ja võrk on eraldi; hinnad on ilma käibemaksuta ja tulemus arvestab käibemaksu.',
+    detailHint: 'Sisesta arve komponendid käibemaksuta. Võrgutasu ööhind kehtib ka terve nädalavahetuse ja riigipühadel.',
     detailNote: 'Päevane kulu tabelis ei sisalda kuutasu; kuutasu on kokkuvõttes.',
     tariff: 'Elektritariif', single: 'Tavaline', dual: 'Kahetariifne',
     tariffHint: '„Kahetariifne” tähendab müüja erinevat päeva/öö energiahinda. Kui müüja hind on üks, aga võrk on päev/öö (nagu Pilka mõõtepunktis), vali „Arve järgi”.',
@@ -576,14 +576,16 @@ export default {
     total: 'Kokku', kwh: 'kWh', h: 'h'
   },
   meter: {
-    title: 'Kogu mõõtepunkt', hint: 'Vali kuu ja sisesta selle kuu arvesti näidud (nt elektriarvelt). Soojuspump on sellest üks osa; võrdlus kasutab sama kuu kompressori andmeid.',
+    title: 'Kogu mõõtepunkt', hint: 'Vali kuu ja sisesta elektriarvelt selle kuu tarbimiskogused. Võrdlus kasutab sama kuu kompressori andmeid.',
     month: 'Kuu', loading: 'Laadin kuu andmeid…', noData: 'Kuul {month} pole soojuspumba andmeid. Vali teine kuu või kontrolli, kas kohalik server oli sellel kuul töös.',
     total: 'Kokku, kWh', day: 'Päev, kWh', night: 'Öö, kWh', bill: 'Arve summa, €',
     empty: 'Sisesta selle kuu arvesti kogus, et võrrelda soojuspumba osa kogu tarbimisega.',
-    whole: 'Kogu mõõtepunkt (valitud kuu)', pump: 'Soojuspump / kompressor (sama kuu)', other: 'Muu tarbimine', otherEstimated: 'Muu tarbimine (hinnang)', share: 'Soojuspumba osa', shareEstimated: 'Soojuspumba osa (hinnang)',
+    whole: 'Kogu mõõtepunkt (valitud kuu)', pump: 'Kompressor (sama kuu)', other: 'Muu tarbimine', otherEstimated: 'Muu tarbimine (hinnang)', share: 'Kompressori osa', shareEstimated: 'Kompressori osa (hinnang)',
+    otherHint: 'Muu tarbimine on kogu mõõtepunkti ja kompressori vahe ilma kuutasudeta. See hõlmab ka soojuspumba abiseadmete elektrit.',
+    fixed: 'Kuutasud (käibemaksuga)', fixedHint: 'Kuutasud arvel enne käibemaksu: võrk {network} €, müüja {seller} €. Käibemaks {vat}%.',
     needSplit: 'Päevase ja öise hinnaga kulu jaoks sisesta ka päevane ja öine kWh.',
     lowCoverage: 'Selle kuu kohalikud mõõtmised katavad ainult {percent}% kuust — soojuspumba osa on väga ebakindel. Server oli sel kuul tõenäoliselt maas.',
-    billLine: 'Arve {bill} € · arvutus {computed} € · vahe {diff} €', estimateMonth: 'Hinnang kuule {month}: {kwh} kWh · {cost} €'
+    billLine: 'Arve {bill} € · arvutus {computed} € · vahe {diff} €', estimateMonth: 'Kompressori mõõteandmed katavad {percent}% kuust ({measured} kWh). Kuu tulemus sisaldab puuduvate tundide hinnangut.'
   },
   compare: {
     title: 'Pakettide võrdlus', subtitle: 'Muutuv kulu kogu valitud perioodil, ilma kuutasuta.',

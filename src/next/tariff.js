@@ -81,6 +81,31 @@ export function nightHours(start, end) {
   return hours;
 }
 
+const ALL_HOURS = Object.freeze(Array.from({ length: 24 }, (_, hour) => hour));
+const PUBLIC_HOLIDAYS = new Set(['01-01', '02-24', '05-01', '06-23', '06-24', '08-20', '12-24', '12-25', '12-26']);
+
+function goodFriday(year) {
+  // Gregoriuse kalendri ülestõusmispühade arvutus; suur reede on kaks päeva varem.
+  const goldenYear = year % 19, century = Math.floor(year / 100), withinCentury = year % 100;
+  const skippedLeapDays = century - Math.floor(century / 4);
+  const lunarCorrection = Math.floor((century - Math.floor((century + 8) / 25) + 1) / 3);
+  const fullMoon = (19 * goldenYear + skippedLeapDays - lunarCorrection + 15) % 30;
+  const sunday = (32 + 2 * (century % 4) + 2 * Math.floor(withinCentury / 4) - fullMoon - withinCentury % 4) % 7;
+  const adjustment = Math.floor((goldenYear + 11 * fullMoon + 22 * sunday) / 451);
+  return Date.UTC(year, 2, 20 + fullMoon + sunday - 7 * adjustment);
+}
+
+export function tariffNightHours(day, tariff) {
+  if (tariff.type === 'detail' && day) {
+    // API päevavõti on juba Eesti kohalik kuupäev. UTC hoiab nädalapäeva brauseri ajavööndist sõltumatuna.
+    const date = new Date(`${day}T00:00:00Z`);
+    const weekday = date.getUTCDay(), month = date.getUTCMonth();
+    if (weekday === 0 || weekday === 6 || PUBLIC_HOLIDAYS.has(day.slice(5)) ||
+        ((month === 2 || month === 3) && date.getTime() === goodFriday(date.getUTCFullYear()))) return ALL_HOURS;
+  }
+  return nightHours(tariff.nightStart, tariff.nightEnd);
+}
+
 // Ühine päeva/öö lõpphind (€/kWh, koos käibemaksuga) ja kuutasu (€/kuu, koos KM-ga).
 export function effectiveRates(tariff) {
   const config = parseTariff(tariff);
@@ -97,9 +122,10 @@ export function effectiveRates(tariff) {
 
 // Jagab päeva elektri päevaseks ja öiseks. Kui tunnijaotust pole (vanad koondatud read),
 // kasutatakse öötundide osakaalu kogu päevast.
-export function splitElectric(day, start, end) {
+export function splitElectric(day, tariff) {
   const total = Number(day?.electricKwh) || 0;
-  const hours = nightHours(start, end);
+  const hours = tariffNightHours(day?.day, tariff);
+  if (hours.length === 24) return { dayKwh: 0, nightKwh: total };
   const night = new Set(hours);
   const byHour = Array.isArray(day?.electricByHour) ? day.electricByHour : null;
   if (!byHour) {
@@ -115,7 +141,7 @@ export function dayCost(day, tariff) {
   if (day?.electricKwh == null) return null;
   const config = parseTariff(tariff), rates = effectiveRates(config);
   if (config.type === 'single') return day.electricKwh * rates.day;
-  const { dayKwh, nightKwh } = splitElectric(day, config.nightStart, config.nightEnd);
+  const { dayKwh, nightKwh } = splitElectric(day, config);
   return dayKwh * rates.day + nightKwh * rates.night;
 }
 

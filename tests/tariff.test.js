@@ -24,12 +24,29 @@ test('parseTariff validates type, prices and hours', () => {
 test('splitElectric uses hourly buckets and falls back to a proportional split', () => {
   const byHour = Array(24).fill(0);
   byHour[23] = 1; byHour[10] = 2; byHour[3] = 0.5;
-  const split = splitElectric({ electricKwh: 3.5, electricByHour: byHour }, 22, 7);
+  const tariff = { type: 'dual', nightStart: 22, nightEnd: 7 };
+  const split = splitElectric({ electricKwh: 3.5, electricByHour: byHour }, tariff);
   close(split.nightKwh, 1.5);
   close(split.dayKwh, 2);
-  const fallback = splitElectric({ electricKwh: 24 }, 22, 7);
+  const fallback = splitElectric({ electricKwh: 24 }, tariff);
   close(fallback.nightKwh, 9);
   close(fallback.dayKwh, 15);
+});
+
+test('bill tariff applies all-day off-peak pricing on weekends and Estonian public holidays', () => {
+  const tariff = { ...DEFAULT_TARIFF, type: 'detail' };
+  const { day, night } = effectiveRates(tariff);
+  const electricByHour = Array(24).fill(0);
+  electricByHour[7] = 4;
+  electricByHour[21] = 4;
+  electricByHour[22] = 2;
+  const row = { electricKwh: 10, electricByHour };
+  close(dayCost({ ...row, day: '2026-11-06' }, tariff), 8 * day + 2 * night);
+  for (const date of ['2026-11-07', '2026-11-08', '2026-12-24', '2026-04-03', '2027-03-26']) {
+    close(dayCost({ ...row, day: date }, tariff), 10 * night);
+  }
+  assert.deepEqual(splitElectric({ day: '2026-11-07', electricKwh: 10 }, tariff), { dayKwh: 0, nightKwh: 10 });
+  close(dayCost({ ...row, day: '2026-11-07' }, { ...tariff, type: 'dual', dayPrice: day, nightPrice: night }), 8 * day + 2 * night);
 });
 
 test('dayCost and totalCost support single and dual tariffs', () => {

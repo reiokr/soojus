@@ -223,9 +223,12 @@ export default function EnergyPage({ ctx }) {
   const meterWholeVariable = !hasMeter ? null : tariff.type === 'single' ? meterTotal * tariff.price : (meterDay + meterNight > 0 ? (detail ? meterDay * rates.day + meterNight * rates.night : meterDay * tariff.dayPrice + meterNight * tariff.nightPrice) : null);
   const meterWholeCost = meterWholeVariable == null ? null : meterWholeVariable + meterWholeFixed;
   const meterOtherKwh = hasMeter && meterPumpEstimate != null ? Math.max(0, meterTotal - meterPumpEstimate) : null;
-  const meterOtherCost = meterWholeCost != null && meterPumpCostEstimate != null ? Math.max(0, meterWholeCost - meterPumpCostEstimate) : null;
+  const cents = value => Math.round(value * 100);
+  const meterOtherCost = meterWholeCost != null && meterPumpCostEstimate != null
+    ? Math.max(0, cents(meterWholeCost) - cents(meterWholeFixed) - cents(meterPumpCostEstimate)) / 100
+    : null;
   const meterPumpShare = hasMeter && meterPumpEstimate != null ? meterPumpEstimate / meterTotal : null;
-  const meterBillDiff = meterBill != null && meterWholeCost != null ? meterWholeCost - meterBill : null;
+  const meterBillDiff = meterBill != null && meterWholeCost != null ? (cents(meterWholeCost) - cents(meterBill)) / 100 : null;
   const meterLoading = !forecastHistory && !forecastError;
   const meterHasData = meterDays.length > 0;
   const meterMonthOptions = (() => {
@@ -267,9 +270,9 @@ export default function EnergyPage({ ctx }) {
   const avgPrice = value => value != null && comparison.estimatedKwh > 0 ? value / comparison.estimatedKwh : null;
   const diffCell = value => value == null || currentVariable == null ? '—' : <span className={value < currentVariable ? 'cheaper' : value > currentVariable ? 'dearer' : ''}>{value > currentVariable ? '+' : ''}{number(value - currentVariable, 2)} €</span>;
   const split = useMemo(() => (data?.days ?? []).reduce((sum, day) => {
-    const value = splitElectric(day, tariff.nightStart, tariff.nightEnd);
+    const value = splitElectric(day, tariff);
     return { day: sum.day + value.dayKwh, night: sum.night + value.nightKwh };
-  }, { day: 0, night: 0 }), [data, tariff.nightStart, tariff.nightEnd]);
+  }, { day: 0, night: 0 }), [data, tariff]);
   const chartDays = useMemo(() => (data?.days ?? []).map(day => ({
     ...day,
     label: day.day.slice(5),
@@ -291,7 +294,7 @@ export default function EnergyPage({ ctx }) {
     if (!data) return;
     const head = [t('energy.tableDay'), t('energy.tableHeat'), ...(splitMode ? [t('energy.tableDayKwh'), t('energy.tableNightKwh')] : [t('energy.tableElectric')]), t('energy.tableCop'), t('energy.tableCost'), t('energy.tableHours'), t('energy.tableOutdoor', { unit: tempUnit() })];
     const lines = rows.map(day => {
-      const value = splitMode ? splitElectric(day, tariff.nightStart, tariff.nightEnd) : null;
+      const value = splitMode ? splitElectric(day, tariff) : null;
       return [
         day.day,
         number(day.heatKwh, 2),
@@ -400,10 +403,12 @@ export default function EnergyPage({ ctx }) {
       <div><dt>{t('meter.whole')}</dt><dd>{number(meterTotal, 1)} kWh{meterWholeCost != null ? ` · ${number(meterWholeCost, 2)} €` : ''}</dd></div>
       <div><dt>{t('meter.pump')}</dt><dd>{meterPumpEstimate != null ? `${number(meterPumpEstimate, 1)} kWh` : '—'}{meterPumpCostEstimate != null ? ` · ${number(meterPumpCostEstimate, 2)} €` : ''}</dd></div>
       <div><dt>{meterEstimated ? t('meter.otherEstimated') : t('meter.other')}</dt><dd>{meterOtherKwh != null ? `${number(meterOtherKwh, 1)} kWh` : '—'}{meterOtherCost != null ? ` · ${number(meterOtherCost, 2)} €` : ''}</dd></div>
+      {meterWholeCost != null && meterWholeFixed > 0 && <div><dt>{t('meter.fixed')}</dt><dd>{number(meterWholeFixed, 2)} €</dd></div>}
       {meterPumpShare != null && <div><dt>{meterEstimated ? t('meter.shareEstimated') : t('meter.share')}</dt><dd>{number(meterPumpShare * 100, 0)}%</dd></div>}
     </dl>
-    {meterEstimated && meterPumpEstimate != null && <p className="en-meter-bill">{t('meter.estimateMonth', { month: monthLabel(meter.month), kwh: number(meterPumpEstimate, 1), cost: number(meterPumpCostEstimate ?? 0, 2) })}</p>}
-    {meterWholeFixed > 0 && <p className="en-meter-bill">{t('energy.includesFixed', { value: number(meterWholeFixed, 2) })}</p>}
+    {meterEstimated && meterPumpEstimate != null && <p className="en-meter-bill">{t('meter.estimateMonth', { measured: number(meterPumpKwh, 1), percent: number(meterCoverage * 100, 1) })}</p>}
+    {meterOtherKwh != null && <p className="en-meter-bill">{t('meter.otherHint')}</p>}
+    {meterWholeCost != null && meterWholeFixed > 0 && <p className="en-meter-bill">{t('meter.fixedHint', { network: number(tariff.monthlyNetwork, 2), seller: number(tariff.monthlySeller, 2), vat: number(tariff.vat, 2) })}</p>}
     {meterBillDiff != null && <p className="en-meter-bill">{t('meter.billLine', { bill: number(meterBill, 2), computed: number(meterWholeCost, 2), diff: `${meterBillDiff > 0 ? '+' : ''}${number(meterBillDiff, 2)}` })}</p>}
   </>}
 </Pane>;
@@ -458,7 +463,7 @@ export default function EnergyPage({ ctx }) {
     <table className="en-table">
       <thead><tr><th>{t('energy.tableDay')}</th><th>{t('energy.tableHeat')}</th>{splitMode ? <><th>{t('energy.tableDayKwh')}</th><th>{t('energy.tableNightKwh')}</th></> : <th>{t('energy.tableElectric')}</th>}<th>{t('energy.tableCop')}</th><th>{t('energy.tableCost')}</th><th>{t('energy.tableHours')}</th><th>{t('energy.tableOutdoor', { unit: tempUnit() })}</th></tr></thead>
       <tbody>{rows.map(day => {
-        const splitDay = splitMode ? splitElectric(day, tariff.nightStart, tariff.nightEnd) : null;
+        const splitDay = splitMode ? splitElectric(day, tariff) : null;
         return <tr key={day.day}>
           <td>{day.day}</td>
           <td>{number(day.heatKwh, 1)}</td>

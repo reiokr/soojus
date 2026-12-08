@@ -90,7 +90,7 @@ export function forecastMonth({ historyDays = [], forecastDays = [], tariff, now
   const rates = effectiveRates(tariff);
   const split = fitDays.reduce((sum, row) => {
     if (finite(row.electricKwh) == null) return sum;
-    const parts = splitElectric(row, tariff.nightStart, tariff.nightEnd);
+    const parts = splitElectric(row, tariff);
     sum.day += parts.dayKwh; sum.night += parts.nightKwh; return sum;
   }, { day: 0, night: 0 });
   const splitTotal = split.day + split.night;

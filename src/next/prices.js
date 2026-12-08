@@ -1,5 +1,5 @@
 // Pakettide võrdlus: börsihinna kulu samast tunnijaotusest ja samadest võrgukomponentidest.
-import { DEFAULT_TARIFF, parseTariff, splitElectric, dayCost, effectiveRates, nightHours } from './tariff.js';
+import { DEFAULT_TARIFF, parseTariff, splitElectric, dayCost, effectiveRates, nightHours, tariffNightHours } from './tariff.js';
 
 export function spotMap(prices) {
   const map = new Map();
@@ -19,7 +19,7 @@ export function periodSplit(days, tariff, { coverage = null, nightShare = null }
   let measuredKwh = 0, measuredDayKwh = 0, measuredNightKwh = 0, coverageSum = 0, count = 0;
   for (const day of days ?? []) {
     measuredKwh += Number(day?.electricKwh) || 0;
-    const split = splitElectric(day, config.nightStart, config.nightEnd);
+    const split = splitElectric(day, config);
     measuredDayKwh += split.dayKwh; measuredNightKwh += split.nightKwh;
     coverageSum += day?.coverage != null && Number.isFinite(Number(day.coverage)) ? clamp(day.coverage) : 1;
     count += 1;
@@ -45,7 +45,7 @@ export function periodSplit(days, tariff, { coverage = null, nightShare = null }
 export function dualCost(days, dayPrice, nightPrice, nightStart, nightEnd) {
   let cost = 0, kwh = 0;
   for (const day of days ?? []) {
-    const split = splitElectric(day, nightStart, nightEnd);
+    const split = splitElectric(day, { type: 'dual', nightStart, nightEnd });
     cost += split.dayKwh * dayPrice + split.nightKwh * nightPrice;
     kwh += split.dayKwh + split.nightKwh;
   }
@@ -95,13 +95,14 @@ export function exchangeCost(days, spot, tariff, margin = 0) {
   const base = config.type === 'detail' ? config : DEFAULT_TARIFF;
   const factor = 1 + base.vat / 100;
   const fees = base.security + base.excise + base.renewable;
-  const night = new Set(nightHours(config.nightStart, config.nightEnd));
+  const networkTariff = { ...config, type: 'detail' };
   let cost = 0, covered = 0, total = 0;
   for (const day of days ?? []) {
     const dayTotal = Number(day.electricKwh) || 0;
     total += dayTotal;
     const byHour = Array.isArray(day.electricByHour) ? day.electricByHour : null;
     if (!byHour) continue;
+    const night = new Set(tariffNightHours(day.day, networkTariff));
     for (let hour = 0; hour < 24; hour++) {
       const kwh = Number(byHour[hour]) || 0;
       if (!kwh) continue;

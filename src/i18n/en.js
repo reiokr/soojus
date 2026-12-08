@@ -545,7 +545,7 @@ export default {
     monthlyHint: 'The monthly fee is shared by the metering point, not only the heat pump.',
     effective: 'Day {day} €/kWh · Night {night} €/kWh (incl. VAT)', fixed: 'Monthly fee {value} €/mo (incl. VAT)',
     includesFixed: 'includes monthly fee {value} €',
-    detailHint: 'Enter the bill components. The seller’s energy price, balancing and grid are separate; prices exclude VAT and the result includes VAT.',
+    detailHint: 'Enter bill components excluding VAT. The off-peak grid rate applies all day on weekends and Estonian public holidays.',
     detailNote: 'The daily cost in the table excludes the monthly fee; the fee is included in the summary.',
     tariff: 'Electricity tariff', single: 'Single rate', dual: 'Dual rate',
     tariffHint: '“Dual rate” means a different day/night energy price from the seller. If the seller has one price but the grid is day/night (as at the Pilka metering point), choose “From bill”.',
@@ -576,14 +576,16 @@ export default {
     total: 'Total', kwh: 'kWh', h: 'h'
   },
   meter: {
-    title: 'Whole metering point', hint: 'Choose a month and enter that month’s meter readings (e.g. from the electricity bill). The heat pump is one part of it; the comparison uses the same month’s compressor data.',
+    title: 'Whole metering point', hint: 'Choose a month and enter its consumption figures from the bill. The comparison uses the same month’s compressor data.',
     month: 'Month', loading: 'Loading month data…', noData: 'No heat pump data for {month}. Choose another month or check whether the local server was running that month.',
     total: 'Total, kWh', day: 'Day, kWh', night: 'Night, kWh', bill: 'Bill total, €',
     empty: 'Enter this month’s meter total to compare the heat pump share with the whole consumption.',
-    whole: 'Whole metering point (selected month)', pump: 'Heat pump / compressor (same month)', other: 'Other consumption', otherEstimated: 'Other consumption (estimate)', share: 'Heat pump share', shareEstimated: 'Heat pump share (estimate)',
+    whole: 'Whole metering point (selected month)', pump: 'Compressor (same month)', other: 'Other consumption', otherEstimated: 'Other consumption (estimate)', share: 'Compressor share', shareEstimated: 'Compressor share (estimate)',
+    otherHint: 'Other consumption is the difference between the metering point and the compressor, excluding monthly fees. It includes electricity used by the heat pump’s auxiliary equipment.',
+    fixed: 'Monthly fees (including VAT)', fixedHint: 'Bill fees before VAT: grid €{network}, supplier €{seller}. VAT {vat}%.',
     needSplit: 'To calculate with day/night prices, enter the day and night kWh too.',
     lowCoverage: 'Local measurements cover only {percent}% of this month — the heat pump share is very uncertain. The server was probably off that month.',
-    billLine: 'Bill {bill} € · calculated {computed} € · difference {diff} €', estimateMonth: 'Estimate for {month}: {kwh} kWh · {cost} €'
+    billLine: 'Bill {bill} € · calculated {computed} € · difference {diff} €', estimateMonth: 'Compressor readings cover {percent}% of the month ({measured} kWh). The monthly result includes an estimate for the missing hours.'
   },
   compare: {
     title: 'Package comparison', subtitle: 'Variable cost for the entire selected period, excluding the monthly fee.',
