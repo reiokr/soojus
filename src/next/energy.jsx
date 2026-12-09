@@ -416,7 +416,7 @@ export default function EnergyPage({ ctx }) {
     <dl className="en-meter-list">
       <div><dt>{t('meter.whole')}</dt><dd>{number(meterTotal, 1)} kWh{meterWholeCost != null ? ` · ${number(meterWholeCost, 2)} €` : ''}</dd></div>
       <div><dt>{t('meter.pump')}</dt><dd>{meterPumpEstimate != null ? `${number(meterPumpEstimate, 1)} kWh` : '—'}{meterPumpCostEstimate != null ? ` · ${number(meterPumpCostEstimate, 2)} €` : ''}</dd></div>
-      <div><dt>{t('energy.ventilation')}</dt><dd>{meterVentEstimate != null ? `${number(meterVentEstimate, 1)} kWh · ${number(meterVentCostEstimate, 2)} € · ${number(100 * meterVentEstimate / meterTotal, 1)}%` : '—'}</dd></div>
+      <div><dt>{t('energy.ventilation')}</dt><dd>{meterVentEstimate != null ? `${number(100 * meterVentEstimate / meterTotal, 1)}% · ${number(meterVentEstimate, 1)} kWh · ${number(meterVentCostEstimate, 2)} €` : '—'}</dd></div>
       <div><dt>{meterOtherEstimated ? t('meter.otherEstimated') : t('meter.other')}</dt><dd>{meterOtherKwh != null ? `${number(meterOtherKwh, 1)} kWh` : '—'}{meterOtherCost != null ? ` · ${number(meterOtherCost, 2)} €` : ''}</dd></div>
       {meterWholeCost != null && meterWholeFixed > 0 && <div><dt>{t('meter.fixed')}</dt><dd>{number(meterWholeFixed, 2)} €</dd></div>}
       {meterPumpShare != null && <div><dt>{meterEstimated ? t('meter.shareEstimated') : t('meter.share')}</dt><dd>{number(meterPumpShare * 100, 0)}%</dd></div>}
