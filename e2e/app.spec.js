@@ -171,6 +171,7 @@ test('energy page shows daily heat, electricity, COP, cost and exports CSV', asy
   await page.getByLabel('Arve summa, €').fill('99.44');
   await expect(page.locator('.en-meter-list')).toContainText('410,3 kWh');
   await expect(page.locator('.en-meter-list')).toContainText('99,43 €');
+  await expect(page.locator('.en-meter-list dt').filter({ hasText: 'Ventilatsioon (hinnang)' })).toBeVisible();
   await expect(page.locator('.en-meter-list > div').filter({ hasText: 'Kuutasud (käibemaksuga)' })).toContainText('12,25 €');
   await expect(page.locator('.en-meter-bill').filter({ hasText: 'Kuutasud arvel enne käibemaksu' })).toContainText('võrk 8,34 €, müüja 1,54 €');
   await expect(page.locator('.en-meter-bill').filter({ hasText: 'Muu tarbimine on' })).toContainText('ilma kuutasudeta');

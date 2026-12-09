@@ -124,4 +124,18 @@ test('ventilationEnergy integrates estimated fan power from airflow history', ()
   close(result.kwh, 0.0473, 0.002); // 47,3 W × 1 h
   close(result.hours, 1, 0.01);
   close(result.coverage, 1, 0.01);
+  assert.equal(result.days.length, 1);
+  assert.equal(result.days[0].day, '2026-01-01');
+  assert.equal(result.days[0].coveredSeconds, 3600);
+  close(result.days[0].electricByHour[0], 0.0473, 0.0001);
+});
+
+test('ventilation allocates airflow intervals to the correct month and leaves gaps uncovered', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE samples (device TEXT, point TEXT, time TEXT, value REAL)');
+  db.prepare('INSERT INTO samples VALUES(?,?,?,?)').run('airobot', 'supply_flow', at(2026, 11, 30, 23, 55), 128);
+  const { days } = ventilationEnergy(db, { from: at(2026, 11, 30, 23), to: at(2026, 12, 1, 1) });
+  assert.deepEqual(days.map(({ day, coveredSeconds }) => [day, coveredSeconds]), [['2026-11-30', 300], ['2026-12-01', 600]]);
+  close(days[0].electricByHour[23], 0.0473 * 5 / 60, 0.00002);
+  close(days[1].electricByHour[0], 0.0473 * 10 / 60, 0.00002);
 });

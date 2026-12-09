@@ -19,14 +19,16 @@ const round = (value, digits = 2) => Math.round(value * 10 ** digits) / 10 ** di
 // samples: [{ time, power_ac, power_heat }] – ajaliselt järjestamata või osalised read.
 // Tagastab päevad (from…to, puuduvad päevad nullidega) ja summad. Iga intervall jaotatakse
 // kesköö piiril päevade vahel; pikem kui MAX_GAP_SECONDS vaheaeg loetakse katkestuseks.
-export function dailyEnergy(samples, { from = null, to = null, maxGap = MAX_GAP_SECONDS } = {}) {
+export function dailyEnergy(samples, { from = null, to = null, maxGap = MAX_GAP_SECONDS, useCompactedDays = true, electricDigits = 2 } = {}) {
   const rows = (samples ?? [])
     .map(row => ({ time: row.time, ac: finite(row.power_ac), heat: finite(row.power_heat) }))
     .filter(row => row.time && (row.ac != null || row.heat != null))
     .sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
 
   const counts = new Map();
-  for (const row of rows) { const day = dayOf(row.time); counts.set(day, (counts.get(day) ?? 0) + 1); }
+  if (useCompactedDays) {
+    for (const row of rows) { const day = dayOf(row.time); counts.set(day, (counts.get(day) ?? 0) + 1); }
+  }
 
   const days = new Map();
   const ensure = day => {
@@ -39,7 +41,7 @@ export function dailyEnergy(samples, { from = null, to = null, maxGap = MAX_GAP_
     const start = Date.parse(row.time);
     if (!Number.isFinite(start)) continue;
     // Vanad, kokkusurutud päevad hoiavad ühte päevakeskmist rida kell 00:00 – siis kehtib terve päev.
-    const compacted = counts.get(dayOf(row.time)) <= 1 && row.time.slice(11, 19) === '00:00:00';
+    const compacted = useCompactedDays && counts.get(dayOf(row.time)) <= 1 && row.time.slice(11, 19) === '00:00:00';
     let end = next ? Date.parse(next.time) : start + (compacted ? DAY_MS : maxGap * 1000);
     if (to && Number.isFinite(Date.parse(to))) end = Math.min(end, Date.parse(to));
     if (!Number.isFinite(end) || end <= start) continue;
@@ -87,9 +89,9 @@ export function dailyEnergy(samples, { from = null, to = null, maxGap = MAX_GAP_
         coverage: round(coverage, 3),
         coveredSeconds: Math.round(entry.coveredSeconds),
         expectedSeconds: Math.round(expected),
-        electricKwh: round(entry.electricKwh),
+        electricKwh: round(entry.electricKwh, electricDigits),
         heatKwh: round(entry.heatKwh),
-        electricByHour: entry.electricByHour.map(value => round(value)),
+        electricByHour: entry.electricByHour.map(value => round(value, electricDigits)),
         hours: round(entry.hours, 1),
         cop: entry.electricKwh > 0.001 ? round(entry.heatKwh / entry.electricKwh, 2) : null
       });
@@ -103,7 +105,7 @@ export function dailyEnergy(samples, { from = null, to = null, maxGap = MAX_GAP_
     coveredSeconds: sum.coveredSeconds + day.coveredSeconds,
     expectedSeconds: sum.expectedSeconds + day.expectedSeconds
   }), { electricKwh: 0, heatKwh: 0, hours: 0, coveredSeconds: 0, expectedSeconds: 0 });
-  totals.electricKwh = round(totals.electricKwh);
+  totals.electricKwh = round(totals.electricKwh, electricDigits);
   totals.heatKwh = round(totals.heatKwh);
   totals.hours = round(totals.hours, 1);
   totals.cop = totals.electricKwh > 0.001 ? round(totals.heatKwh / totals.electricKwh, 2) : null;
@@ -126,20 +128,18 @@ function pivot(rows) {
 // Ventilatsiooni elektrienergia hinnang airoboti õhuvoolu ajaloost (W × aeg).
 export function ventilationEnergy(db, { from, to, maxGap = MAX_GAP_SECONDS, deviceId = 'airobot' } = {}) {
   const rows = db.prepare(`SELECT time, value FROM samples WHERE device=? AND point='supply_flow' AND time>=? AND time<? ORDER BY time`).all(deviceId, from, to)
-    .map(row => ({ time: row.time, flow: finite(row.value) })).filter(row => row.flow != null);
-  let kwh = 0, seconds = 0;
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i], next = rows[i + 1], start = Date.parse(row.time);
-    if (!Number.isFinite(start)) continue;
-    let end = next ? Date.parse(next.time) : start + maxGap * 1000;
-    if (to && Number.isFinite(Date.parse(to))) end = Math.min(end, Date.parse(to));
-    if (!Number.isFinite(end) || end <= start) continue;
-    const dt = Math.min((end - start) / 1000, maxGap);
-    kwh += ventPowerW(row.flow) * dt / 3600 / 1000;
-    seconds += dt;
-  }
-  const expected = from && to ? (Date.parse(to) - Date.parse(from)) / 1000 : seconds;
-  return { kwh: round(kwh, 3), hours: round(seconds / 3600, 1), coverage: expected > 0 ? round(Math.min(1, seconds / expected), 3) : 1 };
+    .map(row => ({ time: row.time, flow: finite(row.value) }))
+    .filter(row => row.flow != null)
+    .map(row => ({ time: row.time, power_ac: ventPowerW(row.flow) / 1000 }));
+  // Päevakeskmisest õhuvoolust ei saa taastada terve päeva ventilaatori tööd.
+  // Väiksemaid tunnitarbeid ei tohi ümardada kompressoriga samale täpsusele.
+  const { days, totals } = dailyEnergy(rows, { from, to, maxGap, useCompactedDays: false, electricDigits: 5 });
+  return {
+    kwh: round(totals.electricKwh, 3),
+    hours: round(totals.coveredSeconds / 3600, 1),
+    coverage: totals.coverage,
+    days: days.filter(day => day.coveredSeconds > 0).map(({ day, electricKwh, electricByHour, coveredSeconds }) => ({ day, electricKwh, electricByHour, coveredSeconds }))
+  };
 }
 
 export function energyReport(db, { deviceId, from, to, luxId = 'luxtronik', maxGap } = {}) {

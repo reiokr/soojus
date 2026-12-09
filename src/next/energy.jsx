@@ -219,14 +219,28 @@ export default function EnergyPage({ ctx }) {
   const meterPumpEstimate = meterDays.length === 0 ? null : meterCoverage > 0.05 ? meterPumpKwh / meterCoverage : meterPumpKwh;
   const meterPumpCostEstimate = meterDays.length === 0 ? null : meterCoverage > 0.05 ? meterPumpCostMeasured / meterCoverage : meterPumpCostMeasured;
   const meterEstimated = meterCoverage < 0.9;
+  const meterVent = useMemo(() => {
+    const sum = { kwh: 0, cost: 0, coveredSeconds: 0 };
+    for (const day of forecastHistory?.ventilation?.days ?? []) {
+      if (!day.day.startsWith(`${meter.month}-`)) continue;
+      sum.kwh += day.electricKwh;
+      sum.cost += dayCost(day, tariff) ?? 0;
+      sum.coveredSeconds += day.coveredSeconds;
+    }
+    return sum;
+  }, [forecastHistory, meter.month, tariff]);
+  const meterVentCoverage = meterMonthTotals.expectedSeconds > 0 ? Math.min(1, meterVent.coveredSeconds / meterMonthTotals.expectedSeconds) : 0;
+  const meterVentEstimate = meterVentCoverage >= 0.5 ? meterVent.kwh / meterVentCoverage : null;
+  const meterVentCostEstimate = meterVentEstimate != null ? meterVent.cost / meterVentCoverage : null;
   const meterWholeFixed = detail ? (tariff.monthlyNetwork + tariff.monthlySeller) * (1 + tariff.vat / 100) : 0;
   const meterWholeVariable = !hasMeter ? null : tariff.type === 'single' ? meterTotal * tariff.price : (meterDay + meterNight > 0 ? (detail ? meterDay * rates.day + meterNight * rates.night : meterDay * tariff.dayPrice + meterNight * tariff.nightPrice) : null);
   const meterWholeCost = meterWholeVariable == null ? null : meterWholeVariable + meterWholeFixed;
-  const meterOtherKwh = hasMeter && meterPumpEstimate != null ? Math.max(0, meterTotal - meterPumpEstimate) : null;
+  const meterOtherKwh = hasMeter && meterPumpEstimate != null ? Math.max(0, meterTotal - meterPumpEstimate - (meterVentEstimate ?? 0)) : null;
   const cents = value => Math.round(value * 100);
   const meterOtherCost = meterWholeCost != null && meterPumpCostEstimate != null
-    ? Math.max(0, cents(meterWholeCost) - cents(meterWholeFixed) - cents(meterPumpCostEstimate)) / 100
+    ? Math.max(0, cents(meterWholeCost) - cents(meterWholeFixed) - cents(meterPumpCostEstimate) - cents(meterVentCostEstimate ?? 0)) / 100
     : null;
+  const meterOtherEstimated = meterEstimated || meterVentEstimate != null;
   const meterPumpShare = hasMeter && meterPumpEstimate != null ? meterPumpEstimate / meterTotal : null;
   const meterBillDiff = meterBill != null && meterWholeCost != null ? (cents(meterWholeCost) - cents(meterBill)) / 100 : null;
   const meterLoading = !forecastHistory && !forecastError;
@@ -402,12 +416,16 @@ export default function EnergyPage({ ctx }) {
     <dl className="en-meter-list">
       <div><dt>{t('meter.whole')}</dt><dd>{number(meterTotal, 1)} kWh{meterWholeCost != null ? ` · ${number(meterWholeCost, 2)} €` : ''}</dd></div>
       <div><dt>{t('meter.pump')}</dt><dd>{meterPumpEstimate != null ? `${number(meterPumpEstimate, 1)} kWh` : '—'}{meterPumpCostEstimate != null ? ` · ${number(meterPumpCostEstimate, 2)} €` : ''}</dd></div>
-      <div><dt>{meterEstimated ? t('meter.otherEstimated') : t('meter.other')}</dt><dd>{meterOtherKwh != null ? `${number(meterOtherKwh, 1)} kWh` : '—'}{meterOtherCost != null ? ` · ${number(meterOtherCost, 2)} €` : ''}</dd></div>
+      <div><dt>{t('energy.ventilation')}</dt><dd>{meterVentEstimate != null ? `${number(meterVentEstimate, 1)} kWh · ${number(meterVentCostEstimate, 2)} € · ${number(100 * meterVentEstimate / meterTotal, 1)}%` : '—'}</dd></div>
+      <div><dt>{meterOtherEstimated ? t('meter.otherEstimated') : t('meter.other')}</dt><dd>{meterOtherKwh != null ? `${number(meterOtherKwh, 1)} kWh` : '—'}{meterOtherCost != null ? ` · ${number(meterOtherCost, 2)} €` : ''}</dd></div>
       {meterWholeCost != null && meterWholeFixed > 0 && <div><dt>{t('meter.fixed')}</dt><dd>{number(meterWholeFixed, 2)} €</dd></div>}
       {meterPumpShare != null && <div><dt>{meterEstimated ? t('meter.shareEstimated') : t('meter.share')}</dt><dd>{number(meterPumpShare * 100, 0)}%</dd></div>}
     </dl>
     {meterEstimated && meterPumpEstimate != null && <p className="en-meter-bill">{t('meter.estimateMonth', { measured: number(meterPumpKwh, 1), percent: number(meterCoverage * 100, 1) })}</p>}
-    {meterOtherKwh != null && <p className="en-meter-bill">{t('meter.otherHint')}</p>}
+    <p className="en-meter-bill">{meterVentEstimate != null
+      ? t('meter.ventEstimate', { percent: Math.round(meterVentCoverage * 100) })
+      : t('meter.ventUnavailable', { percent: Math.round(meterVentCoverage * 100) })}</p>
+    {meterOtherKwh != null && <p className="en-meter-bill">{t(meterVentEstimate != null ? 'meter.otherHintVent' : 'meter.otherHint')}</p>}
     {meterWholeCost != null && meterWholeFixed > 0 && <p className="en-meter-bill">{t('meter.fixedHint', { network: number(tariff.monthlyNetwork, 2), seller: number(tariff.monthlySeller, 2), vat: number(tariff.vat, 2) })}</p>}
     {meterBillDiff != null && <p className="en-meter-bill">{t('meter.billLine', { bill: number(meterBill, 2), computed: number(meterWholeCost, 2), diff: `${meterBillDiff > 0 ? '+' : ''}${number(meterBillDiff, 2)}` })}</p>}
   </>}
