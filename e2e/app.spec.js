@@ -140,6 +140,11 @@ test('energy page shows daily heat, electricity, COP, cost and exports CSV', asy
   await expect(page.locator('.en-forecast')).toContainText('Kuu lõpuks');
   await expect(page.locator('.en-table:not(.en-compare) tbody tr').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Pakettide võrdlus' })).toBeVisible();
+  // Tariifi muutmine on vaikimisi suletud, et kokkuvõte ei oleks sisestusvälju täis.
+  await expect(page.getByRole('button', { name: 'Muuda tariifi' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Kahetariifne', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Muuda tariifi' }).click();
+  await expect(page.getByRole('button', { name: 'Valmis' })).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Kahetariifne', exact: true }).click();
   await expect(page.getByLabel('Öine osakaal, %')).toBeVisible();
   await expect(page.locator('.en-compare-auto')).toContainText('praegusest paketist');
@@ -158,6 +163,8 @@ test('energy page shows daily heat, electricity, COP, cost and exports CSV', asy
   await expect(page.getByLabel('Fikseeritud energia, €/kWh')).toHaveValue('0.12431');
   await expect(page.getByLabel('Päevane energia, €/kWh')).toHaveValue('0.12431');
   const fixedRow = page.locator('.en-compare tbody tr').filter({ hasText: 'Fikseeritud hind' });
+  // Muudame fikseeritud energia hinna käsitsi kõrgemaks, et võrdlusrida oleks andmetest sõltumata kallim.
+  await page.getByLabel('Fikseeritud energia, €/kWh').fill('0.20');
   await expect(fixedRow.locator('.dearer')).toBeVisible();
   await expect(dualCost).toHaveText(await currentCost.innerText());
   await page.locator('.en-check input').check();

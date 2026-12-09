@@ -3229,6 +3229,22 @@ html[data-theme="dark"] .en-tip::after { border-top-color: #e9eef3; }
   margin-top: 3px;
 }
 .en-period { max-width: 100%; }
+.en-tariff-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin: 8px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--nx-line);
+}
+.en-tariff-current { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.en-tariff-current b { color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.en-tariff-current small { color: var(--nx-ink); font-size: 13px; font-weight: 600; }
+.en-tariff-disclosure .nx-edit { margin-left: auto; }
+.en-tariff-disclosure .nx-edit svg { transition: transform .15s; }
+.en-tariff-disclosure .nx-edit svg.is-open { transform: rotate(180deg); }
 .en-tariff {
   display: flex;
   align-items: center;

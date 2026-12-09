@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, Download, Info } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ChevronDown, Download, Info } from 'lucide-react';
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { api, number, tempUnit, tempValue } from '../lib.js';
 import { t, getLocale } from '../i18n/index.js';
@@ -91,6 +91,7 @@ export default function EnergyPage({ ctx }) {
   const [meter, setMeter] = useState(readMeter);
   const [compare, setCompare] = useState(readCompare);
   const [nightShare, setNightShare] = useState(readNightShare);
+  const [tariffOpen, setTariffOpen] = useState(false);
   const [prices, setPrices] = useState(null);
   const [pricesBusy, setPricesBusy] = useState(true);
   const [pricesError, setPricesError] = useState(null);
@@ -331,6 +332,7 @@ export default function EnergyPage({ ctx }) {
       <button key={value} type="button" className={days === value ? 'selected' : ''} aria-pressed={days === value} onClick={() => setDays(value)}>{label}</button>)}
   </div>;
 
+  const tariffName = tariff.type === 'single' ? t('energy.single') : tariff.type === 'dual' ? t('energy.dual') : t('energy.detail');
   const tariffFields = <div className="en-tariff">
     <div className="segmented en-tariff-type" role="group" aria-label={t('energy.tariff')}>
       <button type="button" className={tariff.type === 'single' ? 'selected' : ''} aria-pressed={tariff.type === 'single'} onClick={() => updateTariff({ type: 'single' })}>{t('energy.single')}</button>
@@ -338,6 +340,7 @@ export default function EnergyPage({ ctx }) {
       <button type="button" className={detail ? 'selected' : ''} aria-pressed={detail} onClick={() => updateTariff({ type: 'detail' })}>{t('energy.detail')}</button>
     </div>
     <small className="en-tariff-hint">{t('energy.tariffHint')}</small>
+    {detail && <small className="en-tariff-hint">{t('energy.detailHint')}</small>}
     {tariff.type === 'single' && <label className="en-price"><span>{t('energy.price')}</span><input type="number" min="0" step="0.01" value={tariff.price} onChange={e => updateTariff({ price: e.target.value })} aria-label={t('energy.price')}/><b>{t('energy.priceUnit')}</b></label>}
     {dual && <>
       <label className="en-price"><span>{t('energy.dayPrice')}</span><input type="number" min="0" step="0.01" value={tariff.dayPrice} onChange={e => updateTariff({ dayPrice: e.target.value })} aria-label={t('energy.dayPrice')}/><b>{t('energy.priceUnit')}</b></label>
@@ -529,9 +532,15 @@ export default function EnergyPage({ ctx }) {
         </div>
         <p className="en-note en-cop-note"><Info size={14}/><span>{t('energy.copExplained')}</span></p>
         {coverage != null && <p className="en-coverage">{t('energy.coverage', { percent: Math.round(coverage * 100) })}{coverage < 0.9 ? ` · ${t('energy.coverageWarn')}` : ''}</p>}
-        {tariffFields}
+        <div className="en-tariff-disclosure">
+          <div className="en-tariff-current"><b>{t('energy.tariff')}</b><small>{tariffName}</small></div>
+          <button type="button" className="nx-edit" aria-expanded={tariffOpen} aria-controls="energy-tariff-fields" onClick={() => setTariffOpen(open => !open)}>
+            <ChevronDown size={15} className={tariffOpen ? 'is-open' : ''}/>{tariffOpen ? t('energy.tariffDone') : t('energy.tariffEdit')}
+          </button>
+        </div>
+        {tariffOpen && <div id="energy-tariff-fields">{tariffFields}</div>}
         <div className="en-tariff-foot">
-          <small>{detail ? `${t('energy.detailHint')} ${t('energy.effective', { day: number(rates.day, 4), night: number(rates.night, 4) })}${rates.fixedMonthly > 0 ? ` · ${t('energy.fixed', { value: number(rates.fixedMonthly, 2) })}` : ''}` : `${t('energy.priceHint')}${tariff.type !== 'single' ? ` ${t('energy.nightHint', { start: hourLabel(tariff.nightStart), end: hourLabel(tariff.nightEnd) })}` : ''}`}</small>
+          <small>{detail ? `${t('energy.effective', { day: number(rates.day, 4), night: number(rates.night, 4) })}${rates.fixedMonthly > 0 ? ` · ${t('energy.fixed', { value: number(rates.fixedMonthly, 2) })}` : ''}` : `${t('energy.priceHint')}${tariff.type !== 'single' ? ` ${t('energy.nightHint', { start: hourLabel(tariff.nightStart), end: hourLabel(tariff.nightEnd) })}` : ''}`}</small>
           <button type="button" className="nx-edit" onClick={exportCsv}><Download size={14}/>{t('energy.export')}</button>
         </div>
       </> : <p className="nx-muted">{t('energy.empty')}</p>}
