@@ -547,7 +547,7 @@ export default {
     includesFixed: 'includes monthly fee {value} €',
     detailHint: 'Enter bill components excluding VAT. The off-peak grid rate applies all day on weekends and Estonian public holidays.',
     detailNote: 'The daily cost in the table excludes the monthly fee; the fee is included in the summary.',
-    tariff: 'Electricity tariff', tariffEdit: 'Edit tariff', tariffDone: 'Done', single: 'Single rate', dual: 'Dual rate',
+    tariff: 'Electricity tariff', tariffEdit: 'Edit tariff', tariffDone: 'Done', ratesShort: 'Day {day} €/kWh · Night {night} €/kWh', single: 'Single rate', dual: 'Dual rate',
     tariffHint: '“Dual rate” means a different day/night energy price from the seller. If the seller has one price but the grid is day/night (as at the Pilka metering point), choose “From bill”.',
     dayPrice: 'Day price', nightPrice: 'Night price', nightStart: 'Night starts', nightEnd: 'Night ends',
     nightHint: 'Night period {start}–{end}.', split: 'Day {day} kWh · Night {night} kWh',

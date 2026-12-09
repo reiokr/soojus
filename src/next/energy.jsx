@@ -333,6 +333,11 @@ export default function EnergyPage({ ctx }) {
   </div>;
 
   const tariffName = tariff.type === 'single' ? t('energy.single') : tariff.type === 'dual' ? t('energy.dual') : t('energy.detail');
+  const tariffSummary = tariff.type === 'single'
+    ? `${number(tariff.price, 4)} €/kWh`
+    : tariff.type === 'detail'
+      ? t('energy.effective', { day: number(rates.day, 4), night: number(rates.night, 4) })
+      : t('energy.ratesShort', { day: number(tariff.dayPrice, 4), night: number(tariff.nightPrice, 4) });
   const tariffFields = <div className="en-tariff">
     <div className="segmented en-tariff-type" role="group" aria-label={t('energy.tariff')}>
       <button type="button" className={tariff.type === 'single' ? 'selected' : ''} aria-pressed={tariff.type === 'single'} onClick={() => updateTariff({ type: 'single' })}>{t('energy.single')}</button>
@@ -533,14 +538,14 @@ export default function EnergyPage({ ctx }) {
         <p className="en-note en-cop-note"><Info size={14}/><span>{t('energy.copExplained')}</span></p>
         {coverage != null && <p className="en-coverage">{t('energy.coverage', { percent: Math.round(coverage * 100) })}{coverage < 0.9 ? ` · ${t('energy.coverageWarn')}` : ''}</p>}
         <div className="en-tariff-disclosure">
-          <div className="en-tariff-current"><b>{t('energy.tariff')}</b><small>{tariffName}</small></div>
+          <div className="en-tariff-current"><b>{t('energy.tariff')}</b><small>{tariffName} · {tariffSummary}</small></div>
           <button type="button" className="nx-edit" aria-expanded={tariffOpen} aria-controls="energy-tariff-fields" onClick={() => setTariffOpen(open => !open)}>
             <ChevronDown size={15} className={tariffOpen ? 'is-open' : ''}/>{tariffOpen ? t('energy.tariffDone') : t('energy.tariffEdit')}
           </button>
         </div>
         {tariffOpen && <div id="energy-tariff-fields">{tariffFields}</div>}
         <div className="en-tariff-foot">
-          <small>{detail ? `${t('energy.effective', { day: number(rates.day, 4), night: number(rates.night, 4) })}${rates.fixedMonthly > 0 ? ` · ${t('energy.fixed', { value: number(rates.fixedMonthly, 2) })}` : ''}` : `${t('energy.priceHint')}${tariff.type !== 'single' ? ` ${t('energy.nightHint', { start: hourLabel(tariff.nightStart), end: hourLabel(tariff.nightEnd) })}` : ''}`}</small>
+          {(!detail || rates.fixedMonthly > 0) && <small>{detail ? t('energy.fixed', { value: number(rates.fixedMonthly, 2) }) : `${t('energy.priceHint')}${tariff.type !== 'single' ? ` ${t('energy.nightHint', { start: hourLabel(tariff.nightStart), end: hourLabel(tariff.nightEnd) })}` : ''}`}</small>}
           <button type="button" className="nx-edit" onClick={exportCsv}><Download size={14}/>{t('energy.export')}</button>
         </div>
       </> : <p className="nx-muted">{t('energy.empty')}</p>}

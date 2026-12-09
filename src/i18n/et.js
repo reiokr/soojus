@@ -547,7 +547,7 @@ export default {
     includesFixed: 'sisaldab kuutasu {value} €',
     detailHint: 'Sisesta arve komponendid käibemaksuta. Võrgutasu ööhind kehtib ka terve nädalavahetuse ja riigipühadel.',
     detailNote: 'Päevane kulu tabelis ei sisalda kuutasu; kuutasu on kokkuvõttes.',
-    tariff: 'Elektritariif', tariffEdit: 'Muuda tariifi', tariffDone: 'Valmis', single: 'Tavaline', dual: 'Kahetariifne',
+    tariff: 'Elektritariif', tariffEdit: 'Muuda tariifi', tariffDone: 'Valmis', ratesShort: 'Päev {day} €/kWh · Öö {night} €/kWh', single: 'Tavaline', dual: 'Kahetariifne',
     tariffHint: '„Kahetariifne” tähendab müüja erinevat päeva/öö energiahinda. Kui müüja hind on üks, aga võrk on päev/öö (nagu Pilka mõõtepunktis), vali „Arve järgi”.',
     dayPrice: 'Päevane hind', nightPrice: 'Öine hind', nightStart: 'Öine algus', nightEnd: 'Öine lõpp',
     nightHint: 'Öine aeg {start}–{end}.', split: 'Päev {day} kWh · Öö {night} kWh',
