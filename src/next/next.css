@@ -1212,13 +1212,41 @@ html[data-ui="next"] .nx-liide .segmented {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Keskmisel ekraanil (nt Google TV brauser) ei mahu ülariba ühele reale:
+   bränd ja parempoolsed nupud jäävad esimesele reale, vahekaardid teisele. */
+@media (max-width: 1240px) {
+  .nx-top {
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "brand tools" "tabs tabs";
+    grid-template-rows: 56px 48px;
+    height: auto;
+    padding: 0 24px;
+    gap: 0 16px;
+  }
+  .nx-brand { grid-area: brand; }
+  .nx-tools { grid-area: tools; justify-self: end; }
+  .nx-tabs {
+    grid-area: tabs;
+    height: 48px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nx-tabs::-webkit-scrollbar { display: none; }
+  .nx-tabs > button,
+  .nx-more > button { height: 48px; }
+}
 @media (max-width: 700px) {
   .nx-top {
     grid-template-columns: 1fr auto;
+    grid-template-areas: none;
+    grid-template-rows: auto;
     padding: 0 14px;
     height: 56px;
     gap: 8px;
   }
+  .nx-brand,
+  .nx-tools,
+  .nx-tabs { grid-area: auto; }
   .nx-tabs,
   .nx-status,
   .nx-tools select {

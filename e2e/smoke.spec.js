@@ -32,6 +32,22 @@ test('reopening the app restores the last open page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Ajalugu', level: 1 })).toBeVisible();
 });
 
+test('top bar fits TV-sized viewports without a separate right panel', async ({ page }) => {
+  await page.goto('/?ui=next&page=overview');
+  for (const width of [1280, 1024, 960, 800, 720]) {
+    await page.setViewportSize({ width, height: 600 });
+    await page.waitForTimeout(120);
+    const fit = await page.evaluate(() => {
+      const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+      const tools = rect('.nx-tools'), tabs = rect('.nx-tabs');
+      return { width: innerWidth, page: document.documentElement.scrollWidth, toolsRight: tools?.right ?? 0, tabsRight: tabs?.right ?? 0 };
+    });
+    expect(fit.page, `page at ${width}`).toBeLessThanOrEqual(fit.width);
+    expect(fit.toolsRight, `tools at ${width}`).toBeLessThanOrEqual(fit.width);
+    expect(fit.tabsRight, `tabs at ${width}`).toBeLessThanOrEqual(fit.width);
+  }
+});
+
 test('general settings can turn off page and scroll memory', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1400 });
   await page.goto('/?ui=next&page=overview');
