@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import ee.soojus.tv.BuildConfig
 import ee.soojus.tv.SoojusState
 import ee.soojus.tv.ui.components.ChoiceButton
 import ee.soojus.tv.ui.components.InfoRow
@@ -91,7 +92,8 @@ fun SettingsScreen(
                     InfoRow("Ühendus", if (state.connected()) "Võrgus" else "Puudub")
                     InfoRow("Andmeallikas", state.dataSource())
                     InfoRow("Viimati uuendatud", formatTimestamp(state.lastUpdated))
-                    InfoRow("Rakenduse versioon", state.status?.appVersion ?: "0.1.0")
+                    InfoRow("TV rakenduse versioon", BuildConfig.VERSION_NAME)
+                    InfoRow("Serveri versioon", state.status?.appVersion ?: "—")
                 }
             }
         }
