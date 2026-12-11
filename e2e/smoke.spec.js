@@ -66,8 +66,8 @@ test('general settings can turn off page and scroll memory', async ({ page }) =>
   await page.locator('.prefs-btn').click();
   const rememberPage = page.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' });
   const rememberScroll = page.getByRole('switch', { name: 'Jäta meelde kerimiskoht' });
-  await expect(rememberPage).toBeChecked();
-  await expect(rememberScroll).toBeChecked();
+  await expect(rememberPage).toHaveAttribute('aria-checked', 'true');
+  await expect(rememberScroll).toHaveAttribute('aria-checked', 'true');
   // Mälu lülitid peavad olema menüü alguses kohe nähtavad, ilma kerimiseta.
   const visible = await page.evaluate(() => {
     const menu = document.querySelector('.prefs-menu').getBoundingClientRect();
@@ -75,13 +75,19 @@ test('general settings can turn off page and scroll memory', async ({ page }) =>
     return { top: box.top >= menu.top, bottom: box.bottom <= menu.bottom };
   });
   expect(visible).toEqual({ top: true, bottom: true });
-  await rememberPage.uncheck();
-  await rememberScroll.uncheck();
+  // TV-puldi OK/Enter peab lüliti aktiveerima ka ilma hiirekursorita.
+  await rememberPage.focus();
+  await page.keyboard.press('Enter');
+  await expect(rememberPage).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Enter');
+  await expect(rememberPage).toHaveAttribute('aria-checked', 'true');
+  await rememberPage.click();
+  await rememberScroll.click();
   expect(await page.evaluate(() => [localStorage.getItem('soojus.rememberPage'), localStorage.getItem('soojus.rememberScroll')])).toEqual(['0', '0']);
   await page.reload();
   await page.locator('.prefs-btn').click();
-  await expect(page.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' })).not.toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Jäta meelde kerimiskoht' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('switch', { name: 'Jäta meelde kerimiskoht' })).toHaveAttribute('aria-checked', 'false');
 
   // Väljalülitatud lehemäluga ei taastata viimast lehte.
   await page.goto('/?ui=next&page=water');
@@ -96,8 +102,8 @@ test('settings page shows the page and scroll memory switches', async ({ page })
   const pane = page.locator('.pane').filter({ has: page.locator('.pane-heading b', { hasText: /^Üldseaded$/ }) });
   const pageSwitch = pane.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' });
   const scrollSwitch = pane.getByRole('switch', { name: 'Jäta meelde kerimiskoht' });
-  await expect(pageSwitch).toBeChecked();
-  await expect(scrollSwitch).toBeChecked();
+  await expect(pageSwitch).toHaveAttribute('aria-checked', 'true');
+  await expect(scrollSwitch).toHaveAttribute('aria-checked', 'true');
   await expect(pageSwitch).toBeInViewport();
   await expect(scrollSwitch).toBeInViewport();
 });
@@ -277,6 +283,8 @@ test('a failed lazy chunk shows the recoverable error boundary', async ({ page }
 });
 
 test('general settings switch the theme, language and the music player', async ({ page }) => {
+  // Menüü on pikk; kõrgem aken hoiab kõik valikud korraga nähtavad.
+  await page.setViewportSize({ width: 1440, height: 1500 });
   await page.goto('/?ui=next&page=overview');
   await page.getByRole('button', { name: 'Üldseaded' }).click();
   const menu = page.getByRole('dialog', { name: 'Üldseaded' });
@@ -301,7 +309,7 @@ test('general settings switch the theme, language and the music player', async (
 
   // Muusikamängija peitmine jääb meelde ja kaob Elava kodu lehelt.
   await page.getByRole('button', { name: 'General settings' }).click();
-  await page.getByRole('switch', { name: 'Show music player' }).uncheck();
+  await page.getByRole('switch', { name: 'Show music player' }).click();
   expect(await page.evaluate(() => localStorage.getItem('soojus.music.hidden'))).toBe('1');
   await page.keyboard.press('Escape');
   await page.goto('/?ui=next&page=live');

@@ -3,7 +3,7 @@ import { Activity, ChevronDown, Clock3, Download, ExternalLink, History, Link2, 
 import { api, date } from './lib.js';
 import { t, LOCALES, setLocale, localeCoverage, missingTranslations } from './i18n/index.js';
 import { useLocale } from './i18n/react.js';
-import { Badge, Button, Empty } from './ui.jsx';
+import { Badge, Button, Empty, Switch } from './ui.jsx';
 import { Pane } from './collapse.jsx';
 import { CardOrderDialog, CardOrderTrigger, useCardOrder } from './card-order.jsx';
 import NotificationSettings from './notifications-settings.jsx';
@@ -31,8 +31,9 @@ function SettingsPage({ status, notify, onConnect, tick, navigate, ui = 'classic
   async function archive() { if (!archiveBefore) return; if (!window.confirm(t('settings.notify.archiveConfirm', { date: archiveBefore }))) return; setArchiving(true); setArchiveMsg(null); try { const r = await api('/archive', { method: 'POST', body: JSON.stringify({ before: archiveBefore }) }); setArchiveMsg(t('settings.notify.archiveResult', { file: r.file, mb: (r.bytes / 1048576).toFixed(1), rows: r.rows, removed: r.removed })); notify(t('settings.notify.archived')); } catch (e) { setArchiveMsg(e.message); notify(e.message, true); } finally { setArchiving(false); } }
 
   const uiPane = <Pane id="settings.ui" title={t('settings.ui.title')} subtitle={t('settings.ui.subtitle')} className="nx-liide" defaultOpen>
-    {setRememberPage && <label className="prefs-row"><span>{t('prefs.rememberPage')}<small>{t('prefs.rememberPageHint')}</small></span><input type="checkbox" role="switch" checked={rememberPage} aria-label={t('prefs.rememberPage')} onChange={e => setRememberPage(e.target.checked)}/></label>}
-    {setRememberScroll && <label className="prefs-row"><span>{t('prefs.rememberScroll')}<small>{t('prefs.rememberScrollHint')}</small></span><input type="checkbox" role="switch" checked={rememberScroll} aria-label={t('prefs.rememberScroll')} onChange={e => setRememberScroll(e.target.checked)}/></label>}
+    {setRememberPage && <Switch className="prefs-row" label={t('prefs.rememberPage')} hint={t('prefs.rememberPageHint')} checked={rememberPage} onChange={setRememberPage}/>}
+    {setRememberScroll && <Switch className="prefs-row" label={t('prefs.rememberScroll')} hint={t('prefs.rememberScrollHint')} checked={rememberScroll} onChange={setRememberScroll}/>}
+    {setMusicHidden && <Switch className="prefs-row" label={t('prefs.musicShow')} hint={t('prefs.musicHint')} checked={!musicHidden} onChange={v => setMusicHidden(!v)}/>}
     <div className="segmented" role="group" aria-label={t('settings.ui.aria')}>{[['classic', t('settings.ui.classic')], ['next', t('settings.ui.next')]].map(([v, l]) => <button key={v} type="button" className={ui === v ? 'selected' : ''} aria-pressed={ui === v} onClick={() => setUi?.(v)}>{l}</button>)}</div>
     {setThemeChoice && <div className="prefs-row"><span>{t('prefs.theme')}</span><div className="segmented" role="group" aria-label={t('prefs.theme')}>{[['auto', t('prefs.themeAuto')], ['light', t('prefs.themeLight')], ['dark', t('prefs.themeDark')]].map(([v, l]) => <button key={v} type="button" className={themeChoice === v ? 'selected' : ''} aria-pressed={themeChoice === v} onClick={() => setThemeChoice(v)}>{l}</button>)}</div></div>}
     {setVisuals && <div className="prefs-row"><span>{t('prefs.visuals')}<small>{t('prefs.visualsHint')}</small></span><div className="segmented" role="group" aria-label={t('prefs.visuals')}>{[['full', t('prefs.visualFull')], ['calm', t('prefs.visualCalm')], ['off', t('prefs.visualOff')]].map(([v, l]) => <button key={v} type="button" className={visuals === v ? 'selected' : ''} aria-pressed={visuals === v} onClick={() => setVisuals(v)}>{l}</button>)}</div></div>}
@@ -41,7 +42,6 @@ function SettingsPage({ status, notify, onConnect, tick, navigate, ui = 'classic
     <div className="prefs-row"><span>{t('prefs.date')}</span><div className="segmented" role="group" aria-label={t('prefs.date')}>{[['locale', t('prefs.dateLocale')], ['iso', t('prefs.dateIso')]].map(([v, l]) => <button key={v} type="button" className={formats.date === v ? 'selected' : ''} aria-pressed={formats.date === v} onClick={() => setFormat('date', v)}>{l}</button>)}</div></div>
     {pickOvHours && <div className="prefs-row"><span>{t('prefs.chartPeriod')}</span><div className="segmented" role="group" aria-label={t('prefs.chartPeriod')}>{[[24, t('prefs.periodDay')], [168, t('prefs.periodWeek')], [720, t('prefs.periodMonth')]].map(([v, l]) => <button key={v} type="button" className={ovHours === v ? 'selected' : ''} aria-pressed={ovHours === v} onClick={() => pickOvHours(v)}>{l}</button>)}</div></div>}
     {setRefreshSec && <div className="prefs-row"><span>{t('prefs.refresh')}<small>{t('prefs.refreshHint')}</small></span><div className="segmented" role="group" aria-label={t('prefs.refresh')}>{[[30, t('prefs.refresh30')], [60, t('prefs.refresh60')], [300, t('prefs.refresh300')], [0, t('prefs.refreshOff')]].map(([v, l]) => <button key={v} type="button" className={refreshSec === v ? 'selected' : ''} aria-pressed={refreshSec === v} onClick={() => setRefreshSec(v)}>{l}</button>)}</div></div>}
-    {setMusicHidden && <label className="prefs-row"><span>{t('prefs.musicShow')}<small>{t('prefs.musicHint')}</small></span><input type="checkbox" role="switch" checked={!musicHidden} aria-label={t('prefs.musicShow')} onChange={e => setMusicHidden(!e.target.checked)}/></label>}
   </Pane>;
 
   const languagePane = <Pane id="settings.language" title={t('settings.language.title')} subtitle={t('settings.language.hint')} defaultOpen>

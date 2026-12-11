@@ -4,6 +4,7 @@ import { t, LOCALES, setLocale } from './i18n/index.js';
 import { useLocale } from './i18n/react.js';
 import { setFormat } from './formats.js';
 import { useFormats } from './formats-react.js';
+import { Switch } from './ui.jsx';
 
 const THEMES = [
   ['auto', 'prefs.themeAuto', Monitor],
@@ -38,17 +39,11 @@ export default function GeneralSettings({ themeChoice, setThemeChoice, ui, setUi
       <div className="prefs-head"><b>{t('prefs.title')}</b><button type="button" className="icon-button" aria-label={t('prefs.close')} onClick={() => setOpen(false)}><X size={16}/></button></div>
 
       {/* Mälu lülitid on menüü alguses, et need oleksid ka väikesel TV-ekraanil kohe nähtavad. */}
-      <label className="prefs-switch">
-        <PanelTop size={15}/>
-        <span><b>{t('prefs.rememberPage')}</b><small>{t('prefs.rememberPageHint')}</small></span>
-        <input type="checkbox" role="switch" checked={rememberPage} aria-label={t('prefs.rememberPage')} onChange={e => setRememberPage(e.target.checked)}/>
-      </label>
+      <Switch className="prefs-switch" strong icon={<PanelTop size={15}/>} label={t('prefs.rememberPage')} hint={t('prefs.rememberPageHint')} checked={rememberPage} onChange={setRememberPage}/>
 
-      <label className="prefs-switch">
-        <MoveVertical size={15}/>
-        <span><b>{t('prefs.rememberScroll')}</b><small>{t('prefs.rememberScrollHint')}</small></span>
-        <input type="checkbox" role="switch" checked={rememberScroll} aria-label={t('prefs.rememberScroll')} onChange={e => setRememberScroll(e.target.checked)}/>
-      </label>
+      <Switch className="prefs-switch" strong icon={<MoveVertical size={15}/>} label={t('prefs.rememberScroll')} hint={t('prefs.rememberScrollHint')} checked={rememberScroll} onChange={setRememberScroll}/>
+
+      <Switch className="prefs-switch" strong icon={<Music2 size={15}/>} label={t('prefs.music')} hint={t('prefs.musicHint')} ariaLabel={t('prefs.musicShow')} checked={!musicHidden} onChange={v => setMusicHidden(!v)}/>
 
       <div className="prefs-group">
         <span className="prefs-label"><Palette size={15}/>{t('prefs.theme')}</span>
@@ -127,11 +122,6 @@ export default function GeneralSettings({ themeChoice, setThemeChoice, ui, setUi
         <small className="prefs-note">{t('prefs.refreshHint')}</small>
       </div>}
 
-      <label className="prefs-switch">
-        <Music2 size={15}/>
-        <span><b>{t('prefs.music')}</b><small>{t('prefs.musicHint')}</small></span>
-        <input type="checkbox" role="switch" checked={!musicHidden} aria-label={t('prefs.musicShow')} onChange={e => setMusicHidden(!e.target.checked)}/>
-      </label>
     </div>}
   </div>;
 }
