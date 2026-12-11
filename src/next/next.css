@@ -1228,10 +1228,7 @@ html[data-ui="next"] .nx-liide .segmented {
   .nx-tabs {
     grid-area: tabs;
     height: 48px;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
-  .nx-tabs::-webkit-scrollbar { display: none; }
   .nx-tabs > button,
   .nx-more > button { height: 48px; }
 }

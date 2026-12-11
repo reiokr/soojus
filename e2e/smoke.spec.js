@@ -48,6 +48,17 @@ test('top bar fits TV-sized viewports without a separate right panel', async ({ 
   }
 });
 
+test('TV-width top bar More menu opens and navigates', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 600 });
+  await page.goto('/?ui=next&page=overview');
+  await page.locator('.nx-tabs').getByRole('button', { name: 'Veel', exact: true }).click();
+  const menu = page.locator('.nx-menu');
+  await expect(menu).toBeVisible();
+  // Klikk peab jõudma menüüpunktini ka siis, kui see ulatub vahekaartide reast allapoole.
+  await menu.getByRole('menuitem', { name: 'Energia' }).click();
+  await expect(page.getByRole('heading', { name: 'Energia ja kulu', level: 1 })).toBeVisible();
+});
+
 test('general settings can turn off page and scroll memory', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1400 });
   await page.goto('/?ui=next&page=overview');
