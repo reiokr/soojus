@@ -23,8 +23,8 @@ android {
         applicationId = "ee.soojus.tv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.2.0"
+        versionCode = 7
+        versionName = "0.3.0"
 
         // Vaikimisi sama URL, millega TV brauser rakendust avab.
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://soojus.tail3bacb0.ts.net\"")

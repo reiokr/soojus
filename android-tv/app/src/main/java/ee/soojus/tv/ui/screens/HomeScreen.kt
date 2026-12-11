@@ -45,6 +45,7 @@ import ee.soojus.tv.ui.theme.SoojusHeat
 import ee.soojus.tv.ui.theme.SoojusMuted
 import ee.soojus.tv.ui.theme.SoojusTeal
 import ee.soojus.tv.ui.theme.SoojusWater
+import ee.soojus.tv.ui.weatherLabel
 import ee.soojus.tv.util.formatNumber
 import ee.soojus.tv.util.formatTime
 import ee.soojus.tv.util.formatTimestamp
@@ -65,7 +66,21 @@ fun HomeScreen(state: SoojusState, onRefresh: () -> Unit) {
     ) {
         ScreenHeader(
             title = "Kodu",
-            subtitle = "Viimati uuendatud ${formatTimestamp(state.lastUpdated)} · ${state.dataSource()}",
+            subtitle = buildString {
+                val weather = state.weather?.weather
+                if (weather?.temperature != null) {
+                    append(state.weather?.location?.name ?: "Ilm")
+                    append(" ")
+                    append(formatNumber(weather.temperature, 1))
+                    append("° · ")
+                    append(weatherLabel(weather.code))
+                    append(" · uuendatud ")
+                    append(formatTimestamp(state.lastUpdated))
+                } else {
+                    append("Viimati uuendatud ${formatTimestamp(state.lastUpdated)}")
+                    append(" · ${state.dataSource()}")
+                }
+            },
             action = {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatusPill(

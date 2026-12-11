@@ -15,9 +15,14 @@ import ee.soojus.tv.data.LuxViewDto
 import ee.soojus.tv.data.NotificationsDto
 import ee.soojus.tv.data.PointDto
 import ee.soojus.tv.data.SettingsStore
+import ee.soojus.tv.data.SnapshotSettingsDto
+import ee.soojus.tv.data.SnapshotStore
+import ee.soojus.tv.data.StateSnapshot
 import ee.soojus.tv.data.StatusDto
 import ee.soojus.tv.data.SystemDto
 import ee.soojus.tv.data.VentControlRequest
+import ee.soojus.tv.data.WeatherViewDto
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -29,6 +34,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlin.math.round
 
 data class SoojusState(
     val loading: Boolean = true,
@@ -38,6 +44,7 @@ data class SoojusState(
     val device: DeviceDto? = null,
     val points: List<PointDto> = emptyList(),
     val airobot: AirobotViewDto? = null,
+    val weather: WeatherViewDto? = null,
     val energy: EnergyReportDto? = null,
     val lux: LuxViewDto? = null,
     val circulation: CirculationDto? = null,
@@ -49,6 +56,9 @@ data class SoojusState(
     val ventBusy: Boolean = false,
     val ventError: String? = null,
     val ventNotice: String? = null,
+    val snapshotBusy: Boolean = false,
+    val snapshotFile: String? = null,
+    val snapshotError: String? = null,
     val serverUrl: String = "",
     val price: Double = SettingsStore.DEFAULT_PRICE,
     val refreshSeconds: Int = SettingsStore.DEFAULT_REFRESH_SECONDS
@@ -58,6 +68,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
     private val settings = SettingsStore(application)
     private val api = ApiClient(settings)
     private val cache = CacheStore(application)
+    private val snapshots = SnapshotStore(application)
 
     private val _state = MutableStateFlow(
         SoojusState(
@@ -72,6 +83,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
     private var refreshJob: Job? = null
     private var noticeJob: Job? = null
     private var lastFullAt = 0L
+    private var lastWeatherAt = 0L
     private var deviceId: String? = null
     private var systemId: String? = null
 
@@ -88,6 +100,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
                         device = cached.device,
                         points = cached.points,
                         airobot = cached.airobot,
+                        weather = cached.weather,
                         energy = cached.energy,
                         lux = cached.lux,
                         circulation = cached.circulation,
@@ -118,6 +131,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refresh(manual: Boolean = false) {
+        if (manual) lastWeatherAt = 0L
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             load(manual || lastFullAt == 0L || System.currentTimeMillis() - lastFullAt > FULL_REFRESH_MS)
@@ -141,11 +155,19 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
             val pointsError = pointsResult.exceptionOrNull()?.message
 
             val airobot = runCatching { api.airobot() }.getOrNull() ?: _state.value.airobot
+            var weather = _state.value.weather
             var energy = _state.value.energy
             var lux = _state.value.lux
             var circulation = _state.value.circulation
             var notifications = _state.value.notifications
 
+            if (weather == null || full ||
+                System.currentTimeMillis() - lastWeatherAt > WEATHER_REFRESH_MS
+            ) {
+                val weatherResult = runCatching { api.weather() }
+                weather = weatherResult.getOrNull() ?: weather
+                if (weatherResult.isSuccess) lastWeatherAt = System.currentTimeMillis()
+            }
             if (full || energy == null) {
                 energy = runCatching { api.energy(device.id, 30) }.getOrNull() ?: energy
             }
@@ -170,6 +192,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
                     device = device,
                     points = points,
                     airobot = airobot,
+                    weather = weather,
                     energy = energy,
                     lux = lux,
                     circulation = circulation,
@@ -202,6 +225,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
             device = snapshotState.device,
             points = snapshotState.points,
             airobot = snapshotState.airobot,
+            weather = snapshotState.weather,
             energy = snapshotState.energy,
             lux = snapshotState.lux,
             circulation = snapshotState.circulation,
@@ -219,6 +243,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
         systemId = null
         deviceId = null
         lastFullAt = 0L
+        lastWeatherAt = 0L
         _state.update {
             it.copy(
                 serverUrl = settings.serverUrl,
@@ -230,6 +255,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
                 device = null,
                 points = emptyList(),
                 airobot = null,
+                weather = null,
                 energy = null,
                 lux = null,
                 circulation = null,
@@ -298,6 +324,51 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun saveSnapshot() {
+        if (_state.value.snapshotBusy) return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(snapshotBusy = true, snapshotFile = null, snapshotError = null)
+            }
+            try {
+                val current = _state.value
+                val snapshot = StateSnapshot(
+                    savedAt = Instant.now().toString(),
+                    appVersion = BuildConfig.VERSION_NAME,
+                    serverUrl = current.serverUrl,
+                    screen = settings.lastScreen,
+                    lastUpdated = current.lastUpdated,
+                    staleData = current.staleData,
+                    status = current.status,
+                    system = current.system,
+                    device = current.device,
+                    points = current.points,
+                    airobot = current.airobot,
+                    weather = current.weather,
+                    energy = current.energy,
+                    lux = current.lux,
+                    circulation = current.circulation,
+                    notifications = current.notifications,
+                    settings = SnapshotSettingsDto(
+                        price = round(current.price * 100.0) / 100.0,
+                        refreshSeconds = current.refreshSeconds
+                    )
+                )
+                val file = withContext(Dispatchers.IO) { snapshots.save(snapshot) }
+                _state.update {
+                    it.copy(snapshotBusy = false, snapshotFile = file.absolutePath)
+                }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        snapshotBusy = false,
+                        snapshotError = e.message ?: "Hetktõmmise salvestamine ebaõnnestus."
+                    )
+                }
+            }
+        }
+    }
+
     override fun onCleared() {
         stopPolling()
         super.onCleared()
@@ -305,5 +376,6 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
 
     companion object {
         private const val FULL_REFRESH_MS = 5 * 60 * 1000L
+        private const val WEATHER_REFRESH_MS = 10 * 60 * 1000L
     }
 }

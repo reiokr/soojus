@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.Waves
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -68,6 +69,7 @@ import ee.soojus.tv.ui.screens.HomeScreen
 import ee.soojus.tv.ui.screens.SettingsScreen
 import ee.soojus.tv.ui.screens.VentilationScreen
 import ee.soojus.tv.ui.screens.WaterScreen
+import ee.soojus.tv.ui.screens.WeatherScreen
 import ee.soojus.tv.ui.theme.SoojusBackground
 import ee.soojus.tv.ui.theme.SoojusError
 import ee.soojus.tv.ui.theme.SoojusMuted
@@ -78,6 +80,7 @@ import kotlinx.coroutines.delay
 
 enum class Screen(val label: String, val icon: ImageVector) {
     HOME("Kodu", Icons.Outlined.Home),
+    WEATHER("Ilm", Icons.Outlined.WbSunny),
     WATER("Tarbevesi", Icons.Outlined.WaterDrop),
     VENTILATION("Ventilatsioon", Icons.Outlined.Air),
     ENERGY("Energia", Icons.Outlined.Bolt),
@@ -155,9 +158,15 @@ fun SoojusApp(viewModel: SoojusViewModel = viewModel()) {
                 .fillMaxHeight()
                 .padding(horizontal = 40.dp, vertical = 28.dp)
         ) {
-            StaleDataBanner(state)
+            if (screen != Screen.WEATHER) {
+                StaleDataBanner(state)
+            }
             when (screen) {
                 Screen.HOME -> HomeScreen(state, onRefresh = { viewModel.refresh(manual = true) })
+                Screen.WEATHER -> WeatherScreen(
+                    state = state,
+                    onRefresh = { viewModel.refresh(manual = true) }
+                )
                 Screen.WATER -> WaterScreen(state)
                 Screen.VENTILATION -> VentilationScreen(
                     state = state,
@@ -176,6 +185,7 @@ fun SoojusApp(viewModel: SoojusViewModel = viewModel()) {
                     onPriceChange = { viewModel.updatePrice(it) },
                     onRefreshChange = { viewModel.updateRefreshSeconds(it) },
                     onRefresh = { viewModel.refresh(manual = true) },
+                    onSaveSnapshot = { viewModel.saveSnapshot() },
                     onOpenWeb = openWebSettings
                 )
             }
@@ -259,7 +269,7 @@ private fun NavigationRail(
                 rightFocus = if (item == selected && item == Screen.VENTILATION) ventRefreshFocus else null,
                 onClick = { onSelect(item) }
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
         }
         Spacer(Modifier.weight(1f))
         Text(
@@ -304,7 +314,7 @@ private fun NavButton(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(48.dp)
             .then(if (initialFocus != null) Modifier.focusRequester(initialFocus) else Modifier)
             .focusProperties { if (rightFocus != null) right = rightFocus }
             .onFocusChanged { focused = it.isFocused }

@@ -2,15 +2,16 @@
 
 Native Android TV / Google TV rakendus olemasoleva Soojuse API põhjal.
 
-## Versioon 0.2.0
+## Versioon 0.3.0
 
 - **Kodu** – välis-/sisetemperatuur, tarbevesi, kompressor, küte, akupaak ja häirete kokkuvõte.
+- **Ilm** – Open-Meteo hetkeilm ja prognoos samast serveri `/api/weather` allikast nagu veebirakenduses: temperatuur, tuntav temperatuur, tuul, niiskus, õhurõhk, sademed, päike, UV, pilvisus, nähtavus ja lumikate. Eraldi vahekaardid „Praegu“, „Prognoos“ (12 h + 7 päeva) ja „Üksikasjad“. Asukoht ja ilmaandmete vahemälu tulevad serverist, seega TV-s pole eraldi ilmateenuse seadistust.
 - **Tarbevesi** – tarbevee temperatuur ja siht, tsirkulatsiooni olek.
 - **Ventilatsioon** – auto / manuaal / õhutus / ülerõhk, manuaalne kiirus 1–10, õhutuse ja ülerõhu kestus. Iga muudatus küsib eraldi kinnitust ja tulemus kuvatakse ekraani all.
 - **Energia** – tänane ja kuu kWh, lihtne kuu kuluprognoos, COP, ventilatsiooni kWh ning viimase 7 päeva tulpdiagramm.
 - **Häired** – aktiivsed myUplinki teavitused, ventilatsiooni vead ja filtri märguanne ning viimased pumba vead (selgelt märgitud varasemateks, mitte aktiivseteks).
-- **Seaded** – serveri URL koos http/https valideerimisega, hinnanguline elektrihind, värskendusintervall, ühenduse test ja „Ava veebiseaded“.
-- **Vastupidavus** – viimane hea seis salvestatakse TV privaatsesse ketta-cache'i. Kui server või Tailscale ei vasta, näidatakse viimaseid teadaolevaid väärtusi kollase märkega „Andmed vanad“ ja proovitakse automaatselt uuesti.
+- **Seaded** – serveri URL koos http/https valideerimisega, hinnanguline elektrihind, värskendusintervall, ühenduse test, andmete hetktõmmis ja „Ava veebiseaded“.
+- **Vastupidavus** – viimane hea seis (sh ilm) salvestatakse TV privaatsesse ketta-cache'i. Kui server või Tailscale ei vasta, näidatakse viimaseid teadaolevaid väärtusi kollase märkega „Andmed vanad“ ja proovitakse automaatselt uuesti.
 - **Mugavus** – viimati avatud ekraan taastatakse järgmisel käivitusel. D-puldil on korraga ainult üks aktiivne fookus; vasakule vajutades liigud sisust menüüsse ja paremale tagasi sisusse.
 
 Täpsem tariif/arve, teavitused, varukoopia, Luxtronik, myUplink ja ventilatsiooni lisasätted jäävad veebirakendusse.
@@ -28,6 +29,22 @@ URL on muudetav rakenduse **Seaded** ekraanil. Ventilatsiooni kirjutused saadava
 Kui TV-s on Tailscale maas, näitab rakendus „Serverit ei leitud. Kontrolli Tailscale'i ühendust ja serveri URL-i.“ Ava sel juhul TV-s Tailscale'i rakendus ja veendu, et olek on **Connected**. Pärast TV unerežiimi võib Tailscale vajada uuesti avamist; võimalusel lülita TV seadetes sisse always-on VPN.
 
 Rakendus on V1-s **ainult lugemiseks**, välja arvatud ventilatsiooni režiimikäsud. Administraatori parooli TV-s ei hoita.
+
+## Andmete hetktõmmis
+
+**Seaded → „Salvesta hetktõmmis“** kirjutab kõigi ekraanide praegused väärtused loetavasse JSON-faili:
+
+```text
+/sdcard/Android/data/ee.soojus.tv/files/snapshots/soojus-seis-YYYY-MM-DD_HH-mm-ss.json
+```
+
+Faili saab arvutisse kopeerida:
+
+```bash
+adb pull /sdcard/Android/data/ee.soojus.tv/files/snapshots/
+```
+
+Hetktõmmis sisaldab serveri URL-i, rakenduse versiooni, praegust ekraani, kõiki mõõtepunkte, ventilatsiooni, ilma, energia- ja Luxtroniki andmeid ning TV seadete väärtusi. See on mõeldud hetkeseisu dokumenteerimiseks, mitte varukoopiaks – rakenduse desinstallimisel kaob ka see kaust.
 
 ## Ehitamine
 

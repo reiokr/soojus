@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ee.soojus.tv.BuildConfig
 import ee.soojus.tv.SoojusState
@@ -42,6 +44,7 @@ import ee.soojus.tv.ui.connected
 import ee.soojus.tv.ui.dataSource
 import ee.soojus.tv.ui.theme.SoojusError
 import ee.soojus.tv.ui.theme.SoojusMuted
+import ee.soojus.tv.ui.theme.SoojusOk
 import ee.soojus.tv.ui.theme.SoojusTeal
 import ee.soojus.tv.util.formatPrice
 import ee.soojus.tv.util.formatTimestamp
@@ -53,6 +56,7 @@ fun SettingsScreen(
     onPriceChange: (Double) -> Unit,
     onRefreshChange: (Int) -> Unit,
     onRefresh: () -> Unit,
+    onSaveSnapshot: () -> Unit,
     onOpenWeb: () -> Unit
 ) {
     var url by remember(state.serverUrl) { mutableStateOf(state.serverUrl) }
@@ -133,6 +137,55 @@ fun SettingsScreen(
                     InfoRow("Viimati uuendatud", formatTimestamp(state.lastUpdated))
                     InfoRow("TV rakenduse versioon", BuildConfig.VERSION_NAME)
                     InfoRow("Serveri versioon", state.status?.appVersion ?: "—")
+                }
+            }
+        }
+
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text("ANDMETE HETKTÕMMIS", style = MaterialTheme.typography.labelMedium, color = SoojusMuted)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Salvestab kõigi ekraanide praegused väärtused (temperatuurid, ventilatsioon, " +
+                            "energia, ilm) JSON-faili. Faili saab arvutisse kopeerida ADB-ga.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SoojusMuted
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    PrimaryButton(
+                        text = if (state.snapshotBusy) "Salvestan…" else "Salvesta hetktõmmis",
+                        onClick = onSaveSnapshot,
+                        icon = Icons.Outlined.SaveAlt
+                    )
+                    if (state.snapshotFile != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "Salvestatud: ${state.snapshotFile.substringAfterLast('/')}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SoojusOk
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            state.snapshotFile,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SoojusMuted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (state.snapshotError != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            state.snapshotError,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SoojusError
+                        )
+                    }
                 }
             }
         }
