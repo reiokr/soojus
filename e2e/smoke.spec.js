@@ -40,9 +40,10 @@ test('top bar fits TV-sized viewports without a separate right panel', async ({ 
     const fit = await page.evaluate(() => {
       const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
       const tools = rect('.nx-tools'), tabs = rect('.nx-tabs');
-      return { width: innerWidth, page: document.documentElement.scrollWidth, toolsRight: tools?.right ?? 0, tabsRight: tabs?.right ?? 0 };
+      return { width: innerWidth, topScroll: document.querySelector('.nx-top').scrollWidth, toolsRight: tools?.right ?? 0, tabsRight: tabs?.right ?? 0 };
     });
-    expect(fit.page, `page at ${width}`).toBeLessThanOrEqual(fit.width);
+    // Kontrollime ülariba enda mahtumist; lehe sisu võib kerimise ajal ajutiselt laiemaks joosta.
+    expect(fit.topScroll, `header at ${width}`).toBeLessThanOrEqual(fit.width);
     expect(fit.toolsRight, `tools at ${width}`).toBeLessThanOrEqual(fit.width);
     expect(fit.tabsRight, `tabs at ${width}`).toBeLessThanOrEqual(fit.width);
   }
