@@ -34,11 +34,30 @@ const pages = [
   { id: 'device', label: 'titles.device', icon: Monitor },
   { id: 'settings', label: 'titles.settings', icon: Settings2 },
 ];
+const CLASSIC_PAGE_IDS = new Set(pages.map(page => page.id));
+// Uues liideses on lisaks Elav kodu, Energia, Küttekõver ja Vigade analüüs.
+const PAGE_IDS = new Set([...CLASSIC_PAGE_IDS, 'live', 'energy', 'curve', 'analysis']);
+// Ava uuesti sama vahekaart, kus rakendus suleti. Otsene ?page= link on alati tähtsam.
+const readPage = () => {
+  let nextUi = false;
+  try {
+    const query = new URLSearchParams(location.search).get('ui');
+    nextUi = query === 'next' || (query !== 'classic' && localStorage.getItem('soojus.ui') === 'next');
+  } catch { /* privaatne režiim */ }
+  const allowed = nextUi ? PAGE_IDS : CLASSIC_PAGE_IDS;
+  const fromUrl = new URLSearchParams(location.search).get('page');
+  if (fromUrl && allowed.has(fromUrl)) return fromUrl;
+  try {
+    const saved = localStorage.getItem('soojus.page');
+    if (saved && allowed.has(saved)) return saved;
+  } catch { /* privaatne režiim */ }
+  return 'overview';
+};
 export default function App() {
   useLocale();
   useFormats();
   const networkOnline = useNetworkStatus();
-  const [page, setPage] = useState(new URLSearchParams(location.search).get('page') || 'overview');
+  const [page, setPage] = useState(readPage);
   const [status, setStatus] = useState(null), [systems, setSystems] = useState([]), [selection, setSelection] = useState(localStorage.getItem('soojus.device') || '');
   const [rawPoints, setRawPoints] = useState([]), [detail, setDetail] = useState(null), [zones, setZones] = useState([]), [categories, setCategories] = useState({}), [firmware, setFirmware] = useState(null), [aid, setAid] = useState(null), [mode, setMode] = useState(null), [subscriptions, setSubscriptions] = useState(null);
   const [notices, setNotices] = useState([]), [errors, setErrors] = useState({}), [loading, setLoading] = useState(true), [refreshing, setRefreshing] = useState(false), [lastFetch, setLastFetch] = useState(null), [tick, setTick] = useState(0);
@@ -65,6 +84,11 @@ export default function App() {
   const [ui, setUiState] = useState(() => { try { const q = new URLSearchParams(location.search).get('ui'); if (q === 'next' || q === 'classic') localStorage.setItem('soojus.ui', q); return localStorage.getItem('soojus.ui') === 'next' ? 'next' : 'classic'; } catch { return 'classic'; } });
   const setUi = v => { setUiState(v); try { localStorage.setItem('soojus.ui', v); const u = new URL(location.href); u.searchParams.delete('ui'); history.replaceState({}, '', u); } catch {} };
   useEffect(() => { document.documentElement.dataset.ui = ui; }, [ui]);
+  // Jäta meelde viimati avatud vahekaart. Klassikalises liideses ei ole osa uue liidese lehti.
+  useEffect(() => {
+    if (ui === 'classic' && !CLASSIC_PAGE_IDS.has(page)) { setPage('overview'); return; }
+    try { localStorage.setItem('soojus.page', page); } catch { /* privaatne režiim */ }
+  }, [page, ui]);
   const airobot = useAirobot(tick);
   const weather = useWeather();
   const lux = useLuxtronik(tick);

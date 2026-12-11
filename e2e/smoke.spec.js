@@ -17,6 +17,21 @@ test('settings page switches the entire UI between Estonian and English', async 
   await expect(page.getByRole('heading', { name: 'Settings & connection', exact: true })).toBeVisible();
 });
 
+test('reopening the app restores the last open page', async ({ page }) => {
+  await page.goto('/?ui=next&page=water');
+  await expect(page.getByRole('heading', { name: 'Tarbevesi', level: 1 })).toBeVisible();
+
+  // Ilma ?page= parameetrita avamine taastab viimase vahekaardi, mitte Kodu.
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Tarbevesi', level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('soojus.page'))).toBe('water');
+
+  await page.goto('/?page=history');
+  await expect(page.getByRole('heading', { name: 'Ajalugu', level: 1 })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Ajalugu', level: 1 })).toBeVisible();
+});
+
 test('switching back to Estonian works from the English UI', async ({ page }) => {
   await page.goto('/?ui=classic&page=settings');
   await page.locator('.lang-card', { hasText: 'English' }).getByRole('button').click();
