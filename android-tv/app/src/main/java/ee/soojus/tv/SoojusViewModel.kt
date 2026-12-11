@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import ee.soojus.tv.data.AirobotViewDto
 import ee.soojus.tv.data.ApiClient
 import ee.soojus.tv.data.ApiException
+import ee.soojus.tv.data.CacheStore
+import ee.soojus.tv.data.CachedState
 import ee.soojus.tv.data.CirculationDto
 import ee.soojus.tv.data.DeviceDto
 import ee.soojus.tv.data.EnergyReportDto
@@ -16,6 +18,7 @@ import ee.soojus.tv.data.SettingsStore
 import ee.soojus.tv.data.StatusDto
 import ee.soojus.tv.data.SystemDto
 import ee.soojus.tv.data.VentControlRequest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 data class SoojusState(
@@ -39,9 +43,12 @@ data class SoojusState(
     val circulation: CirculationDto? = null,
     val notifications: List<JsonObject> = emptyList(),
     val lastUpdated: Long? = null,
+    /** Näitame ketilt taastatud või viimase ebaõnnestunud uuenduse järgset seisu. */
+    val staleData: Boolean = false,
     val error: String? = null,
     val ventBusy: Boolean = false,
     val ventError: String? = null,
+    val ventNotice: String? = null,
     val serverUrl: String = "",
     val price: Double = SettingsStore.DEFAULT_PRICE,
     val refreshSeconds: Int = SettingsStore.DEFAULT_REFRESH_SECONDS
@@ -50,6 +57,7 @@ data class SoojusState(
 class SoojusViewModel(application: Application) : AndroidViewModel(application) {
     private val settings = SettingsStore(application)
     private val api = ApiClient(settings)
+    private val cache = CacheStore(application)
 
     private val _state = MutableStateFlow(
         SoojusState(
@@ -62,12 +70,35 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
 
     private var pollJob: Job? = null
     private var refreshJob: Job? = null
+    private var noticeJob: Job? = null
     private var lastFullAt = 0L
     private var deviceId: String? = null
     private var systemId: String? = null
 
     init {
-        startPolling()
+        viewModelScope.launch {
+            val cached = withContext(Dispatchers.IO) { cache.load() }
+            if (cached != null && cached.lastUpdated != null && _state.value.lastUpdated == null) {
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        refreshing = true,
+                        status = cached.status,
+                        system = cached.system,
+                        device = cached.device,
+                        points = cached.points,
+                        airobot = cached.airobot,
+                        energy = cached.energy,
+                        lux = cached.lux,
+                        circulation = cached.circulation,
+                        notifications = cached.notifications,
+                        lastUpdated = cached.lastUpdated,
+                        staleData = true
+                    )
+                }
+            }
+            startPolling()
+        }
     }
 
     fun startPolling() {
@@ -94,7 +125,7 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private suspend fun load(full: Boolean) {
-        _state.update { it.copy(refreshing = true, error = null) }
+        _state.update { it.copy(refreshing = true) }
         try {
             val status = api.status()
             val systems = if (systemId == null || deviceId == null) api.systems() else null
@@ -106,23 +137,23 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
             deviceId = device.id
 
             val pointsResult = runCatching { api.points(device.id) }
-            val points = pointsResult.getOrElse { emptyList() }
+            val points = pointsResult.getOrElse { _state.value.points }
             val pointsError = pointsResult.exceptionOrNull()?.message
 
-            val airobot = runCatching { api.airobot() }.getOrNull()
+            val airobot = runCatching { api.airobot() }.getOrNull() ?: _state.value.airobot
             var energy = _state.value.energy
             var lux = _state.value.lux
             var circulation = _state.value.circulation
             var notifications = _state.value.notifications
 
             if (full || energy == null) {
-                energy = runCatching { api.energy(device.id, 30) }.getOrNull()
+                energy = runCatching { api.energy(device.id, 30) }.getOrNull() ?: energy
             }
             if (full || lux == null) {
-                lux = runCatching { api.luxtronik() }.getOrNull()
+                lux = runCatching { api.luxtronik() }.getOrNull() ?: lux
             }
             if (full || circulation == null) {
-                circulation = runCatching { api.circulation() }.getOrNull()
+                circulation = runCatching { api.circulation() }.getOrNull() ?: circulation
             }
             if (full || notifications.isEmpty()) {
                 notifications = runCatching { api.notifications(system.systemId) }
@@ -144,23 +175,47 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
                     circulation = circulation,
                     notifications = notifications,
                     lastUpdated = System.currentTimeMillis(),
+                    staleData = false,
                     error = pointsError,
                     ventError = null
                 )
             }
+            saveCache()
         } catch (e: Exception) {
             _state.update {
                 it.copy(
                     loading = false,
                     refreshing = false,
-                    error = e.message ?: "Andmete laadimine ebaõnnestus."
+                    error = e.message ?: "Andmete laadimine ebaõnnestus.",
+                    staleData = it.lastUpdated != null
                 )
             }
         }
     }
 
+    private suspend fun saveCache() {
+        val snapshotState = _state.value
+        if (snapshotState.lastUpdated == null) return
+        val snapshot = CachedState(
+            status = snapshotState.status,
+            system = snapshotState.system,
+            device = snapshotState.device,
+            points = snapshotState.points,
+            airobot = snapshotState.airobot,
+            energy = snapshotState.energy,
+            lux = snapshotState.lux,
+            circulation = snapshotState.circulation,
+            notifications = snapshotState.notifications.take(50),
+            lastUpdated = snapshotState.lastUpdated
+        )
+        withContext(Dispatchers.IO) { cache.save(snapshot) }
+    }
+
     fun updateServerUrl(value: String) {
-        settings.serverUrl = value
+        val clean = value.trim().trimEnd('/')
+        if (clean.isBlank()) return
+        settings.serverUrl = clean
+        cache.clear()
         systemId = null
         deviceId = null
         lastFullAt = 0L
@@ -168,8 +223,13 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
             it.copy(
                 serverUrl = settings.serverUrl,
                 loading = true,
+                staleData = false,
                 error = null,
+                status = null,
+                system = null,
+                device = null,
                 points = emptyList(),
+                airobot = null,
                 energy = null,
                 lux = null,
                 circulation = null,
@@ -192,19 +252,40 @@ class SoojusViewModel(application: Application) : AndroidViewModel(application) 
         startPolling()
     }
 
+    fun savedScreen(): String = settings.lastScreen
+
+    fun saveScreen(name: String) {
+        settings.lastScreen = name
+    }
+
     fun sendVentilation(request: VentControlRequest) {
         if (_state.value.ventBusy) return
         viewModelScope.launch {
-            _state.update { it.copy(ventBusy = true, ventError = null) }
+            _state.update { it.copy(ventBusy = true, ventError = null, ventNotice = null) }
             try {
                 val view = api.ventilationControl(request)
+                val notice = when (request.mode) {
+                    "auto" -> "Automaatrežiim on nüüd aktiivne."
+                    "manual" -> "Manuaalne kiirus ${request.fanLevel ?: "—"} on rakendatud."
+                    "boost" -> "Õhutus ${request.minutes ?: "—"} minutiks on rakendatud."
+                    "overpressure" -> "Ülerõhk ${request.minutes ?: "—"} minutiks on rakendatud."
+                    else -> "Ventilatsiooni käsk on rakendatud."
+                }
                 _state.update {
                     it.copy(
                         airobot = view,
                         ventBusy = false,
                         ventError = null,
-                        lastUpdated = System.currentTimeMillis()
+                        ventNotice = notice,
+                        lastUpdated = System.currentTimeMillis(),
+                        staleData = false
                     )
+                }
+                saveCache()
+                noticeJob?.cancel()
+                noticeJob = viewModelScope.launch {
+                    delay(6_000)
+                    _state.update { it.copy(ventNotice = null) }
                 }
             } catch (e: Exception) {
                 _state.update {

@@ -27,17 +27,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ee.soojus.tv.BuildConfig
 import ee.soojus.tv.SoojusState
 import ee.soojus.tv.ui.components.ChoiceButton
+import ee.soojus.tv.ui.components.ErrorBanner
 import ee.soojus.tv.ui.components.InfoRow
 import ee.soojus.tv.ui.components.PrimaryButton
 import ee.soojus.tv.ui.components.ScreenHeader
 import ee.soojus.tv.ui.components.SecondaryButton
 import ee.soojus.tv.ui.connected
 import ee.soojus.tv.ui.dataSource
+import ee.soojus.tv.ui.theme.SoojusError
 import ee.soojus.tv.ui.theme.SoojusMuted
 import ee.soojus.tv.ui.theme.SoojusTeal
 import ee.soojus.tv.util.formatPrice
@@ -53,6 +56,8 @@ fun SettingsScreen(
     onOpenWeb: () -> Unit
 ) {
     var url by remember(state.serverUrl) { mutableStateOf(state.serverUrl) }
+    val trimmedUrl = url.trim()
+    val urlValid = trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -64,6 +69,10 @@ fun SettingsScreen(
                 title = "Seaded",
                 subtitle = "Ühendus ja TV-rakenduse väikesed eelistused"
             )
+        }
+
+        if (state.error != null) {
+            item { ErrorBanner(state.error, onRetry = onRefresh) }
         }
 
         item {
@@ -80,19 +89,47 @@ fun SettingsScreen(
                         onValueChange = { url = it },
                         modifier = Modifier.fillMaxWidth(0.82f).focusProperties { up = FocusRequester.Cancel },
                         singleLine = true,
+                        isError = !urlValid,
                         label = { Text("Serveri URL") },
                         textStyle = MaterialTheme.typography.bodyLarge,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
                     )
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PrimaryButton("Salvesta URL", onClick = { onSaveUrl(url.trim()) })
-                        SecondaryButton("Kontrolli ühendust", onClick = onRefresh, icon = Icons.Outlined.Refresh)
+                        PrimaryButton(
+                            "Salvesta URL",
+                            onClick = { onSaveUrl(trimmedUrl) },
+                            enabled = urlValid
+                        )
+                        SecondaryButton(
+                            text = if (state.refreshing) "Kontrollin…" else "Kontrolli ühendust",
+                            onClick = onRefresh,
+                            enabled = !state.refreshing,
+                            icon = Icons.Outlined.Refresh
+                        )
                         SecondaryButton("Ava veebiseaded", onClick = onOpenWeb, icon = Icons.AutoMirrored.Outlined.OpenInNew)
+                    }
+                    if (!urlValid) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "URL peab algama aadressiga http:// või https://",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SoojusError
+                        )
                     }
                     Spacer(Modifier.height(14.dp))
                     InfoRow("Ühendus", if (state.connected()) "Võrgus" else "Puudub")
                     InfoRow("Andmeallikas", state.dataSource())
+                    InfoRow(
+                        "Andmete seis",
+                        when {
+                            state.staleData -> "Vananenud"
+                            state.lastUpdated != null -> "Värske"
+                            else -> "Puudub"
+                        },
+                        valueColor = if (state.staleData) Color(0xFFFFC65C)
+                        else MaterialTheme.colorScheme.onSurface
+                    )
                     InfoRow("Viimati uuendatud", formatTimestamp(state.lastUpdated))
                     InfoRow("TV rakenduse versioon", BuildConfig.VERSION_NAME)
                     InfoRow("Serveri versioon", state.status?.appVersion ?: "—")

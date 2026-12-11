@@ -3,6 +3,7 @@ package ee.soojus.tv.util
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -10,6 +11,7 @@ import java.util.Locale
 private val etLocale = Locale("et", "EE")
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", etLocale)
 private val timestampFormatter = DateTimeFormatter.ofPattern("HH:mm:ss", etLocale)
+private val dateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM HH:mm", etLocale)
 private val dayFormatter = DateTimeFormatter.ofPattern("dd.MM", etLocale)
 
 fun formatNumber(value: Double?, digits: Int = 1, fallback: String = "—"): String =
@@ -32,6 +34,17 @@ fun formatValue(value: Int?, unit: String? = null): String {
 fun formatTime(iso: String?): String = runCatching {
     Instant.parse(iso).atZone(ZoneId.systemDefault()).format(timeFormatter)
 }.getOrDefault("—")
+
+fun formatDateTime(iso: String?): String {
+    if (iso.isNullOrBlank()) return "—"
+    return runCatching {
+        OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()).format(dateTimeFormatter)
+    }.recoverCatching {
+        Instant.parse(iso).atZone(ZoneId.systemDefault()).format(dateTimeFormatter)
+    }.recoverCatching {
+        LocalDateTime.parse(iso).format(dateTimeFormatter)
+    }.getOrDefault(iso)
+}
 
 fun formatTimestamp(epochMs: Long?): String = runCatching {
     LocalDateTime.ofInstant(Instant.ofEpochMilli(epochMs!!), ZoneId.systemDefault())

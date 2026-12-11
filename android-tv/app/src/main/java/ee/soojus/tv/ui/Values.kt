@@ -41,11 +41,6 @@ fun SoojusState.energyToday(): Double? {
     return energy?.days?.firstOrNull { it.day == today }?.electricKwh
 }
 
-fun SoojusState.alarmCount(): Int {
-    if (notifications.isNotEmpty()) return notifications.size
-    return if (system?.hasAlarm == true) 1 else 0
-}
-
 fun SoojusState.recentPumpError(): LuxErrorDto? {
     val error = lux?.errors?.firstOrNull() ?: return null
     val time = runCatching { Instant.parse(error.time) }.getOrNull() ?: return null

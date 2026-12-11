@@ -100,7 +100,8 @@ fun MetricCard(
     unit: String? = null,
     hint: String? = null,
     accent: Color = SoojusTeal,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     Surface(
         modifier = modifier,
@@ -108,17 +109,18 @@ fun MetricCard(
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
+        Column(modifier = Modifier.padding(if (compact) 20.dp else 24.dp)) {
             Text(
                 label.uppercase(),
                 style = MaterialTheme.typography.labelMedium,
                 color = SoojusMuted
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(if (compact) 8.dp else 10.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     value,
-                    style = MaterialTheme.typography.displayMedium,
+                    style = if (compact) MaterialTheme.typography.headlineMedium
+                    else MaterialTheme.typography.displayMedium,
                     color = accent,
                     maxLines = 1
                 )
@@ -133,7 +135,7 @@ fun MetricCard(
                 }
             }
             if (!hint.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(if (compact) 6.dp else 8.dp))
                 Text(
                     hint,
                     style = MaterialTheme.typography.bodyMedium,
@@ -190,8 +192,7 @@ fun StatusPill(online: Boolean, stale: Boolean, text: String) {
 fun ErrorBanner(
     message: String,
     onRetry: (() -> Unit)? = null
-) {
-    Surface(
+) {    Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = SoojusError.copy(alpha = 0.14f),

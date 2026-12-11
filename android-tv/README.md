@@ -2,13 +2,16 @@
 
 Native Android TV / Google TV rakendus olemasoleva Soojuse API põhjal.
 
-## V1
+## Versioon 0.2.0
 
-- **Kodu** – välis-/sisetemperatuur, tarbevesi, kompressor, küte, akupaak, päevane elekter, COP ja häired.
+- **Kodu** – välis-/sisetemperatuur, tarbevesi, kompressor, küte, akupaak ja häirete kokkuvõte.
 - **Tarbevesi** – tarbevee temperatuur ja siht, tsirkulatsiooni olek.
-- **Ventilatsioon** – auto / manuaal / õhutus / ülerõhk, manuaalne kiirus 1–10, õhutuse ja ülerõhu kestus.
-- **Energia** – tänane ja kuu kWh, lihtne kuu kuluprognoos, COP ja ventilatsiooni kWh.
-- **Seaded** – serveri URL, hinnanguline elektrihind, värskendusintervall, ühenduse test ja „Ava veebiseaded“.
+- **Ventilatsioon** – auto / manuaal / õhutus / ülerõhk, manuaalne kiirus 1–10, õhutuse ja ülerõhu kestus. Iga muudatus küsib eraldi kinnitust ja tulemus kuvatakse ekraani all.
+- **Energia** – tänane ja kuu kWh, lihtne kuu kuluprognoos, COP, ventilatsiooni kWh ning viimase 7 päeva tulpdiagramm.
+- **Häired** – aktiivsed myUplinki teavitused, ventilatsiooni vead ja filtri märguanne ning viimased pumba vead (selgelt märgitud varasemateks, mitte aktiivseteks).
+- **Seaded** – serveri URL koos http/https valideerimisega, hinnanguline elektrihind, värskendusintervall, ühenduse test ja „Ava veebiseaded“.
+- **Vastupidavus** – viimane hea seis salvestatakse TV privaatsesse ketta-cache'i. Kui server või Tailscale ei vasta, näidatakse viimaseid teadaolevaid väärtusi kollase märkega „Andmed vanad“ ja proovitakse automaatselt uuesti.
+- **Mugavus** – viimati avatud ekraan taastatakse järgmisel käivitusel. D-puldil on korraga ainult üks aktiivne fookus; vasakule vajutades liigud sisust menüüsse ja paremale tagasi sisusse.
 
 Täpsem tariif/arve, teavitused, varukoopia, Luxtronik, myUplink ja ventilatsiooni lisasätted jäävad veebirakendusse.
 
@@ -22,6 +25,8 @@ https://soojus.tail3bacb0.ts.net
 
 URL on muudetav rakenduse **Seaded** ekraanil. Ventilatsiooni kirjutused saadavad päised `Origin` ja `X-Soojus-Request: 1`; need peavad klappima serveri `APP_ORIGIN`-iga. Kui URL-i muudad, kontrolli, et serveri `APP_ORIGIN` oleks sama origin.
 
+Kui TV-s on Tailscale maas, näitab rakendus „Serverit ei leitud. Kontrolli Tailscale'i ühendust ja serveri URL-i.“ Ava sel juhul TV-s Tailscale'i rakendus ja veendu, et olek on **Connected**. Pärast TV unerežiimi võib Tailscale vajada uuesti avamist; võimalusel lülita TV seadetes sisse always-on VPN.
+
 Rakendus on V1-s **ainult lugemiseks**, välja arvatud ventilatsiooni režiimikäsud. Administraatori parooli TV-s ei hoita.
 
 ## Ehitamine
@@ -33,14 +38,39 @@ cd android-tv
 cat > local.properties <<EOF
 sdk.dir=/home/rk/Android/Sdk
 EOF
+```
+
+Debug-APK:
+
+```bash
 ./gradlew :app:assembleDebug
 ```
 
-APK asub:
+Release-APK (R8 minify + resource shrink):
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+APK-d asuvad:
 
 ```text
 android-tv/app/build/outputs/apk/debug/app-debug.apk
+android-tv/app/build/outputs/apk/release/app-release.apk
 ```
+
+### Release-allkiri
+
+Release-allkirjastus kasutab lokaalset keystore'i, mis **ei ole git'is**:
+
+```text
+android-tv/keystore/soojus-tv.jks
+android-tv/keystore.properties
+```
+
+Tee mõlemast varukoopia. Kui keystore kaob, tuleb TV-lt rakendus enne uue võtmega APK paigaldamist eemaldada (`adb uninstall ee.soojus.tv`), mis kustutab ka rakenduse seaded.
+
+Kui `keystore.properties` puudub, valmib allkirjastamata release-APK; CI saab release'i siiski kokku ehitada.
 
 ## Paigaldamine TCL Google TV-le
 
@@ -48,15 +78,16 @@ TV-s peab olema lubatud arendaja režiim / võrgu-ADB või kasuta faili Download
 
 ```bash
 adb connect 192.168.100.73:5555
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Kui ADB ei ole saadaval, kopeeri APK USB-mäluseadmesse või Downloaderisse ja ava see TV-s.
+Debug- ja release-APK-l on erinev allkiri. Esimene üleminek debug-versioonilt nõuab ühekordset `adb uninstall ee.soojus.tv` käsku; edaspidi piisab `adb install -r`-st.
 
 ## Märkused
 
 - UI on mõeldud 16:9 TV-ekraanile, 5% overscani paddinguga, tumeda teemaga.
 - Ekraan püsib rakenduse ajal põlemas.
-- D-pult: vasakul menüüs üles/alla ja OK; sisus liigud nooltega nuppude vahel.
-- Kui Tailscale TV-s katkeb, näitab rakendus võrguviga ja „Proovi uuesti“.
+- D-pult: vasakul menüüs üles/alla ja OK; sisus liigud nooltega nuppude vahel. Sisu lõpus ei hüppa fookus automaatselt menüüsse – menüüsse minnakse vasakule.
+- Ventilatsiooni käsud rakenduvad alles pärast „Kinnita“ valimist; vaikimisi on fookus „Tühista“ peal.
+- Viimase hea seisu cache asub rakenduse privaatses `files/soojus-last-state.json` failis ja seda ei ole vaja käsitsi hallata.
 - `usesCleartextTraffic="true"` on sees, et lokaalne HTTP URL töötaks; eelistatud on Tailscale HTTPS.

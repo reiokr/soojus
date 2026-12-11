@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import ee.soojus.tv.SoojusState
-import ee.soojus.tv.ui.alarmCount
+import ee.soojus.tv.ui.alertBadgeCount
 import ee.soojus.tv.ui.buffer
 import ee.soojus.tv.ui.compressorOn
 import ee.soojus.tv.ui.components.ErrorBanner
@@ -52,10 +52,10 @@ import ee.soojus.tv.util.formatValue
 
 @Composable
 fun HomeScreen(state: SoojusState, onRefresh: () -> Unit) {
-    val stale = state.lastUpdated?.let {
+    val stale = state.staleData || (state.lastUpdated?.let {
         System.currentTimeMillis() - it > state.refreshSeconds * 2000L
-    } ?: false
-    val online = state.points.isNotEmpty() || state.lux?.data != null
+    } ?: false)
+    val online = state.lastUpdated != null
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -94,10 +94,10 @@ fun HomeScreen(state: SoojusState, onRefresh: () -> Unit) {
             ErrorBanner(state.error, onRetry = onRefresh)
         }
 
-        val alarms = state.alarmCount()
+        val alerts = state.alertBadgeCount()
         val pumpError = state.recentPumpError()
-        if (alarms > 0) {
-            ErrorBanner("Aktiivseid häireid: $alarms. Kontrolli häirete lehte veebirakenduses.")
+        if (alerts > 0) {
+            ErrorBanner("Aktiivseid teateid: $alerts. Vaata „Häired“ lehte.")
         } else if (pumpError != null) {
             ErrorBanner(
                 "Pumba viimane viga ${pumpError.code ?: ""}: ${pumpError.name ?: "tundmatu viga"} " +
