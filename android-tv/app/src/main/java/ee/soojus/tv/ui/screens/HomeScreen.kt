@@ -1,5 +1,6 @@
 package ee.soojus.tv.ui.screens
 
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import ee.soojus.tv.SoojusState
 import ee.soojus.tv.ui.alarmCount
@@ -75,7 +77,15 @@ fun HomeScreen(state: SoojusState, onRefresh: () -> Unit) {
                             else -> "Võrgus"
                         }
                     )
-                    PrimaryButton("Värskenda", onRefresh, icon = Icons.Outlined.Refresh)
+                    PrimaryButton(
+                        "Värskenda",
+                        onRefresh,
+                        icon = Icons.Outlined.Refresh,
+                        modifier = Modifier.focusProperties {
+                            up = FocusRequester.Cancel
+                            down = FocusRequester.Cancel
+                        }
+                    )
                 }
             }
         )

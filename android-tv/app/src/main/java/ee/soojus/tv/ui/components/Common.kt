@@ -295,7 +295,7 @@ fun ChoiceButton(
         modifier = modifier
             .height(58.dp)
             .onFocusChanged { focused = it.isFocused }
-            .then(focusBorder(focused, selected)),
+            .then(focusBorder(focused)),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = when {
@@ -333,7 +333,7 @@ fun ModeButton(
         modifier = modifier
             .height(112.dp)
             .onFocusChanged { focused = it.isFocused }
-            .then(focusBorder(focused, selected || current)),
+            .then(focusBorder(focused)),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = when {

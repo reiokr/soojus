@@ -204,7 +204,7 @@ private fun NavButton(
             .fillMaxWidth()
             .height(62.dp)
             .onFocusChanged { focused = it.isFocused }
-            .then(focusBorder(focused, selected)),
+            .then(focusBorder(focused)),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (selected) SoojusTeal.copy(alpha = 0.18f) else Color.Transparent,

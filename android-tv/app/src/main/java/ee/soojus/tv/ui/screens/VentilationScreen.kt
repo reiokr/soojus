@@ -3,6 +3,7 @@ package ee.soojus.tv.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import ee.soojus.tv.SoojusState
 import ee.soojus.tv.data.VentControlRequest
@@ -119,7 +121,7 @@ fun VentilationScreen(
                                 current = currentMode == "auto",
                                 enabled = !busy,
                                 onClick = { onSend(VentControlRequest(mode = "auto")) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).focusProperties { up = FocusRequester.Cancel }
                             )
                             ModeButton(
                                 title = "Manuaalne",
@@ -136,7 +138,7 @@ fun VentilationScreen(
                                         )
                                     )
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).focusProperties { up = FocusRequester.Cancel }
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -148,7 +150,7 @@ fun VentilationScreen(
                                 current = currentMode == "boost",
                                 enabled = !busy,
                                 onClick = { onSend(VentControlRequest(mode = "boost", minutes = 20)) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).focusProperties { up = FocusRequester.Cancel }
                             )
                             ModeButton(
                                 title = "Ülerõhk",
@@ -158,7 +160,7 @@ fun VentilationScreen(
                                 current = currentMode == "overpressure",
                                 enabled = !busy,
                                 onClick = { onSend(VentControlRequest(mode = "overpressure", minutes = 20)) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f).focusProperties { up = FocusRequester.Cancel }
                             )
                         }
                     }
@@ -225,6 +227,7 @@ fun VentilationScreen(
                 hint = "Ülerõhk lülitub valitud aja möödudes ise välja.",
                 currentMinutes = data?.settings?.overpressureTimeout?.div(60),
                 busy = busy,
+                last = true,
                 onPick = { minutes -> onSend(VentControlRequest(mode = "overpressure", minutes = minutes)) }
             )
         }
@@ -246,6 +249,7 @@ private fun DurationRow(
     hint: String,
     currentMinutes: Int?,
     busy: Boolean,
+    last: Boolean = false,
     onPick: (Int) -> Unit
 ) {
     Surface(
@@ -265,7 +269,9 @@ private fun DurationRow(
                         selected = currentMinutes == minutes,
                         enabled = !busy,
                         onClick = { onPick(minutes) },
-                        modifier = Modifier.weight(1f)
+                        modifier = if (last) {
+                            Modifier.weight(1f).focusProperties { down = FocusRequester.Cancel }
+                        } else Modifier.weight(1f)
                     )
                 }
             }
