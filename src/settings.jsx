@@ -14,7 +14,7 @@ import { setFormat } from './formats.js';
 import { useFormats } from './formats-react.js';
 import { LuxtronikPanel } from './luxtronik.jsx';
 
-function SettingsPage({ status, notify, onConnect, tick, navigate, ui = 'classic', setUi, themeChoice, setThemeChoice, ovHours, pickOvHours, refreshSec, setRefreshSec, musicHidden, setMusicHidden, visuals, setVisuals, weather, lux }) {
+function SettingsPage({ status, notify, onConnect, tick, navigate, ui = 'classic', setUi, themeChoice, setThemeChoice, ovHours, pickOvHours, refreshSec, setRefreshSec, musicHidden, setMusicHidden, visuals, setVisuals, rememberPage, setRememberPage, rememberScroll, setRememberScroll, weather, lux }) {
   const locale = useLocale();
   const formats = useFormats();
   const downloadMissing = code => {
@@ -39,6 +39,8 @@ function SettingsPage({ status, notify, onConnect, tick, navigate, ui = 'classic
     <div className="prefs-row"><span>{t('prefs.date')}</span><div className="segmented" role="group" aria-label={t('prefs.date')}>{[['locale', t('prefs.dateLocale')], ['iso', t('prefs.dateIso')]].map(([v, l]) => <button key={v} type="button" className={formats.date === v ? 'selected' : ''} aria-pressed={formats.date === v} onClick={() => setFormat('date', v)}>{l}</button>)}</div></div>
     {pickOvHours && <div className="prefs-row"><span>{t('prefs.chartPeriod')}</span><div className="segmented" role="group" aria-label={t('prefs.chartPeriod')}>{[[24, t('prefs.periodDay')], [168, t('prefs.periodWeek')], [720, t('prefs.periodMonth')]].map(([v, l]) => <button key={v} type="button" className={ovHours === v ? 'selected' : ''} aria-pressed={ovHours === v} onClick={() => pickOvHours(v)}>{l}</button>)}</div></div>}
     {setRefreshSec && <div className="prefs-row"><span>{t('prefs.refresh')}<small>{t('prefs.refreshHint')}</small></span><div className="segmented" role="group" aria-label={t('prefs.refresh')}>{[[30, t('prefs.refresh30')], [60, t('prefs.refresh60')], [300, t('prefs.refresh300')], [0, t('prefs.refreshOff')]].map(([v, l]) => <button key={v} type="button" className={refreshSec === v ? 'selected' : ''} aria-pressed={refreshSec === v} onClick={() => setRefreshSec(v)}>{l}</button>)}</div></div>}
+    {setRememberPage && <label className="prefs-row"><span>{t('prefs.rememberPage')}<small>{t('prefs.rememberPageHint')}</small></span><input type="checkbox" role="switch" checked={rememberPage} aria-label={t('prefs.rememberPage')} onChange={e => setRememberPage(e.target.checked)}/></label>}
+    {setRememberScroll && <label className="prefs-row"><span>{t('prefs.rememberScroll')}<small>{t('prefs.rememberScrollHint')}</small></span><input type="checkbox" role="switch" checked={rememberScroll} aria-label={t('prefs.rememberScroll')} onChange={e => setRememberScroll(e.target.checked)}/></label>}
     {setMusicHidden && <label className="prefs-row"><span>{t('prefs.musicShow')}<small>{t('prefs.musicHint')}</small></span><input type="checkbox" role="switch" checked={!musicHidden} aria-label={t('prefs.musicShow')} onChange={e => setMusicHidden(!e.target.checked)}/></label>}
   </Pane>;
 

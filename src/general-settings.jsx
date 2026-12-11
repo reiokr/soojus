@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarDays, ChartLine, Clock3, Eye, Globe, LayoutTemplate, Monitor, Moon, Music2, Palette, RefreshCw, Settings2, Sun, Thermometer, X } from 'lucide-react';
+import { CalendarDays, ChartLine, Clock3, Eye, Globe, LayoutTemplate, Monitor, Moon, MoveVertical, Music2, Palette, PanelTop, RefreshCw, Settings2, Sun, Thermometer, X } from 'lucide-react';
 import { t, LOCALES, setLocale } from './i18n/index.js';
 import { useLocale } from './i18n/react.js';
 import { setFormat } from './formats.js';
@@ -14,7 +14,7 @@ const THEMES = [
 // Üldseaded: teema, keel, liides ja muusikamängija ühes väikeses hüpikmenüüs.
 // Sama komponent on mõlemas liideses (klassikaline ülariba ja Kodu-plaan), seega
 // valikud on alati samad ja salvestuvad brauserisse.
-export default function GeneralSettings({ themeChoice, setThemeChoice, ui, setUi, ovHours, pickOvHours, refreshSec, setRefreshSec, musicHidden, setMusicHidden, visuals, setVisuals }) {
+export default function GeneralSettings({ themeChoice, setThemeChoice, ui, setUi, ovHours, pickOvHours, refreshSec, setRefreshSec, musicHidden, setMusicHidden, visuals, setVisuals, rememberPage, setRememberPage, rememberScroll, setRememberScroll }) {
   const locale = useLocale();
   const formats = useFormats();
   const [open, setOpen] = useState(false);
@@ -113,6 +113,18 @@ export default function GeneralSettings({ themeChoice, setThemeChoice, ui, setUi
         </div>
         <small className="prefs-note">{t('prefs.refreshHint')}</small>
       </div>}
+
+      <label className="prefs-switch">
+        <PanelTop size={15}/>
+        <span><b>{t('prefs.rememberPage')}</b><small>{t('prefs.rememberPageHint')}</small></span>
+        <input type="checkbox" role="switch" checked={rememberPage} aria-label={t('prefs.rememberPage')} onChange={e => setRememberPage(e.target.checked)}/>
+      </label>
+
+      <label className="prefs-switch">
+        <MoveVertical size={15}/>
+        <span><b>{t('prefs.rememberScroll')}</b><small>{t('prefs.rememberScrollHint')}</small></span>
+        <input type="checkbox" role="switch" checked={rememberScroll} aria-label={t('prefs.rememberScroll')} onChange={e => setRememberScroll(e.target.checked)}/>
+      </label>
 
       <label className="prefs-switch">
         <Music2 size={15}/>

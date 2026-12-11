@@ -32,6 +32,47 @@ test('reopening the app restores the last open page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Ajalugu', level: 1 })).toBeVisible();
 });
 
+test('general settings can turn off page and scroll memory', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1400 });
+  await page.goto('/?ui=next&page=overview');
+  await page.locator('.prefs-btn').click();
+  const rememberPage = page.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' });
+  const rememberScroll = page.getByRole('switch', { name: 'Jäta meelde kerimiskoht' });
+  await expect(rememberPage).toBeChecked();
+  await expect(rememberScroll).toBeChecked();
+  await rememberPage.uncheck();
+  await rememberScroll.uncheck();
+  expect(await page.evaluate(() => [localStorage.getItem('soojus.rememberPage'), localStorage.getItem('soojus.rememberScroll')])).toEqual(['0', '0']);
+  await page.reload();
+  await page.locator('.prefs-btn').click();
+  await expect(page.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Jäta meelde kerimiskoht' })).not.toBeChecked();
+
+  // Väljalülitatud lehemäluga ei taastata viimast lehte.
+  await page.goto('/?ui=next&page=water');
+  await expect(page.getByRole('heading', { name: 'Tarbevesi', level: 1 })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Kodu', level: 1 })).toBeVisible();
+});
+
+test('settings page shows the page and scroll memory switches', async ({ page }) => {
+  await page.goto('/?ui=next&page=settings');
+  const pane = page.locator('.pane').filter({ has: page.locator('.pane-heading b', { hasText: /^Üldseaded$/ }) });
+  await expect(pane.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' })).toBeChecked();
+  await expect(pane.getByRole('switch', { name: 'Jäta meelde kerimiskoht' })).toBeChecked();
+});
+
+test('reopening the app restores the scroll position on the same page', async ({ page }) => {
+  await page.goto('/?ui=next&page=settings');
+  await expect(page.getByRole('heading', { name: 'Seaded ja ühendus', level: 1 })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('soojus.scroll') || 'null')?.page)).toBe('settings');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Seaded ja ühendus', level: 1 })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 6000 }).toBeGreaterThan(500);
+});
+
 test('switching back to Estonian works from the English UI', async ({ page }) => {
   await page.goto('/?ui=classic&page=settings');
   await page.locator('.lang-card', { hasText: 'English' }).getByRole('button').click();

@@ -72,6 +72,8 @@ export default {
     date: 'Kuupäev', dateLocale: 'PP.KK.AAAA', dateIso: 'AAAA-KK-PP',
     refresh: 'Värskendus', refresh30: '30 s', refresh60: '1 min', refresh300: '5 min', refreshOff: 'Käsitsi',
     refreshHint: 'Kui sageli rakendus ise andmeid küsib. „Käsitsi” korral uuendab andmeid ainult Värskenda nupp.',
+    rememberPage: 'Jäta meelde viimati avatud leht', rememberPageHint: 'Rakenduse uuesti avamisel jätkatakse samalt lehelt.',
+    rememberScroll: 'Jäta meelde kerimiskoht', rememberScrollHint: 'Sama lehe avamisel taastatakse viimane kerimisasukoht.',
     music: 'Muusikamängija', musicShow: 'Näita muusikamängijat',
     musicHint: 'Kui väljas, on muusikanupp Elava kodu lehelt peidetud ja muusika peatub.',
     visuals: 'Visuaalid', visualFull: 'Täis', visualCalm: 'Vaikne', visualOff: 'Väljas',
@@ -743,7 +745,7 @@ export default {
   },
 
   settings: {
-    ui: { title: 'Üldseaded', subtitle: 'Teema, keel, kellaaeg, temperatuur, kuupäev, liides, kodu graafik, värskendus ja muusikamängija. Andmed ja seadistused on mõlemas liideses samad.', aria: 'Liides', classic: 'Klassikaline', next: 'Uus · Kodu-plaan' },
+    ui: { title: 'Üldseaded', subtitle: 'Teema, keel, kellaaeg, temperatuur, kuupäev, liides, kodu graafik, värskendus, lehe ja kerimiskoha mälu ning muusikamängija. Andmed ja seadistused on mõlemas liideses samad.', aria: 'Liides', classic: 'Klassikaline', next: 'Uus · Kodu-plaan' },
     conn: {
       title: 'myUplinki ühendus', subtitle: 'Rakenduse võtmed jäävad kohalikku serverisse.', connected: 'Ühendatud', disconnected: 'Ühendamata',
       authError: 'Sisselogimist ei õnnestunud lõpetada. Alusta ühendamist uuesti.',

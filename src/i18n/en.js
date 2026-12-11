@@ -72,6 +72,8 @@ export default {
     date: 'Date', dateLocale: 'MM/DD/YYYY', dateIso: 'YYYY-MM-DD',
     refresh: 'Refresh', refresh30: '30 s', refresh60: '1 min', refresh300: '5 min', refreshOff: 'Manual',
     refreshHint: 'How often the app fetches data by itself. With “Manual”, only the Refresh button updates the data.',
+    rememberPage: 'Remember last open page', rememberPageHint: 'Reopening the app continues on the same page.',
+    rememberScroll: 'Remember scroll position', rememberScrollHint: 'Restores the last scroll position when the same page opens.',
     music: 'Music player', musicShow: 'Show music player',
     musicHint: 'When off, the music button is hidden on the Live home page and music stops.',
     visuals: 'Visuals', visualFull: 'Full', visualCalm: 'Calm', visualOff: 'Off',
@@ -743,7 +745,7 @@ export default {
   },
 
   settings: {
-    ui: { title: 'General settings', subtitle: 'Theme, language, clock, temperature, date, interface, home chart, refresh and music player. Data and settings are the same in both interfaces.', aria: 'Interface', classic: 'Classic', next: 'New · Home plan' },
+    ui: { title: 'General settings', subtitle: 'Theme, language, clock, temperature, date, interface, home chart, refresh, page and scroll memory, and music player. Data and settings are the same in both interfaces.', aria: 'Interface', classic: 'Classic', next: 'New · Home plan' },
     conn: {
       title: 'myUplink connection', subtitle: 'App keys stay on the local server.', connected: 'Connected', disconnected: 'Not connected',
       authError: 'Could not finish signing in. Start the connection again.',

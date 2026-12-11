@@ -37,6 +37,16 @@ const pages = [
 const CLASSIC_PAGE_IDS = new Set(pages.map(page => page.id));
 // Uues liideses on lisaks Elav kodu, Energia, Küttekõver ja Vigade analüüs.
 const PAGE_IDS = new Set([...CLASSIC_PAGE_IDS, 'live', 'energy', 'curve', 'analysis']);
+const readBoolPref = (key, fallback = true) => {
+  try { const raw = localStorage.getItem(key); return raw == null ? fallback : raw === '1'; } catch { return fallback; }
+};
+const readScrollPref = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem('soojus.scroll') || 'null');
+    const y = Number(raw?.y);
+    return raw && typeof raw.page === 'string' && Number.isFinite(y) && y >= 0 ? { page: raw.page, y } : null;
+  } catch { return null; }
+};
 // Ava uuesti sama vahekaart, kus rakendus suleti. Otsene ?page= link on alati tähtsam.
 const readPage = () => {
   let nextUi = false;
@@ -47,6 +57,7 @@ const readPage = () => {
   const allowed = nextUi ? PAGE_IDS : CLASSIC_PAGE_IDS;
   const fromUrl = new URLSearchParams(location.search).get('page');
   if (fromUrl && allowed.has(fromUrl)) return fromUrl;
+  if (!readBoolPref('soojus.rememberPage', true)) return 'overview';
   try {
     const saved = localStorage.getItem('soojus.page');
     if (saved && allowed.has(saved)) return saved;
@@ -77,6 +88,17 @@ export default function App() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
   const visuals = visualsChoice ?? (prefersReducedMotion ? 'calm' : 'full');
   const setVisuals = v => { setVisualsChoice(v); try { localStorage.setItem('soojus.visuals', v); } catch {} };
+  // Kas rakendus jätkab sulgemise järel samalt lehelt ja samast kerimiskohast.
+  const [rememberPage, setRememberPageState] = useState(() => readBoolPref('soojus.rememberPage', true));
+  const setRememberPage = v => {
+    setRememberPageState(v);
+    try { localStorage.setItem('soojus.rememberPage', v ? '1' : '0'); if (!v) localStorage.removeItem('soojus.page'); } catch { /* privaatne režiim */ }
+  };
+  const [rememberScroll, setRememberScrollState] = useState(() => readBoolPref('soojus.rememberScroll', true));
+  const setRememberScroll = v => {
+    setRememberScrollState(v);
+    try { localStorage.setItem('soojus.rememberScroll', v ? '1' : '0'); if (!v) localStorage.removeItem('soojus.scroll'); } catch { /* privaatne režiim */ }
+  };
   // Automaatse värskenduse intervall sekundites (0 = ainult käsitsi).
   const [refreshSec, setRefreshSecState] = useState(() => { try { const raw = localStorage.getItem('soojus.refresh'); const v = raw == null ? NaN : Number(raw); return [30, 60, 300, 0].includes(v) ? v : 60; } catch { return 60; } });
   const setRefreshSec = v => { setRefreshSecState(v); try { localStorage.setItem('soojus.refresh', String(v)); } catch {} };
@@ -87,8 +109,59 @@ export default function App() {
   // Jäta meelde viimati avatud vahekaart. Klassikalises liideses ei ole osa uue liidese lehti.
   useEffect(() => {
     if (ui === 'classic' && !CLASSIC_PAGE_IDS.has(page)) { setPage('overview'); return; }
+    if (!rememberPage) return;
     try { localStorage.setItem('soojus.page', page); } catch { /* privaatne režiim */ }
-  }, [page, ui]);
+  }, [page, ui, rememberPage]);
+  const pageRef = useRef(page);
+  const scrollRestoringRef = useRef(false);
+  useEffect(() => { pageRef.current = page; }, [page]);
+  // Kerimiskoha taastamine ainult rakenduse avamisel. Lehel vahetamisel viib navigate() uue lehe algusesse.
+  useEffect(() => {
+    if (!rememberScroll) return undefined;
+    const saved = readScrollPref();
+    if (!saved || saved.page !== page || saved.y < 2) return undefined;
+    scrollRestoringRef.current = true;
+    let raf = 0;
+    const started = performance.now();
+    const attempt = () => {
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (max >= saved.y || performance.now() - started > 2500) {
+        window.scrollTo({ top: Math.min(saved.y, max), behavior: 'auto' });
+        scrollRestoringRef.current = false;
+        return;
+      }
+      raf = requestAnimationFrame(attempt);
+    };
+    raf = requestAnimationFrame(attempt);
+    return () => { cancelAnimationFrame(raf); scrollRestoringRef.current = false; };
+  }, []);
+  // Salvesta viimane kerimiskoht lehega koos; kirjutame harva ja veel lehe sulgemisel.
+  useEffect(() => {
+    if (!rememberScroll) return undefined;
+    let timer = 0, last = 0;
+    const save = () => {
+      if (scrollRestoringRef.current) return;
+      try { localStorage.setItem('soojus.scroll', JSON.stringify({ page: pageRef.current, y: Math.max(0, Math.round(window.scrollY)) })); } catch { /* privaatne režiim */ }
+      last = Date.now();
+    };
+    const onScroll = () => {
+      if (scrollRestoringRef.current) return;
+      const now = Date.now(), wait = 600 - (now - last);
+      if (wait <= 0) save();
+      else if (!timer) timer = setTimeout(() => { timer = 0; save(); }, wait);
+    };
+    const flush = () => { if (timer) { clearTimeout(timer); timer = 0; } save(); };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (timer) clearTimeout(timer);
+    };
+  }, [rememberScroll]);
   const airobot = useAirobot(tick);
   const weather = useWeather();
   const lux = useLuxtronik(tick);
@@ -122,7 +195,7 @@ export default function App() {
   const latestSample = points.map(p => Date.parse(p.timestamp)).filter(Number.isFinite).sort((a,b) => b-a)[0];
   const stale = latestSample && Date.now() - latestSample > 15 * 60000;
   const notify = (text, error = false) => setToast({ text, error });
-  const navigate = id => { setPage(id); setMobile(false); const u = new URL(location.href); u.searchParams.set('page', id); history.replaceState({}, '', u); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const navigate = id => { pageRef.current = id; setPage(id); setMobile(false); const u = new URL(location.href); u.searchParams.set('page', id); history.replaceState({}, '', u); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const bootstrap = useCallback(async () => {
     // Võrguvea korral võib service worker anda viimase teadaoleva vastuse. Kasuta seda,
     // et vaade saaks kohe midagi näidata, aga märgi ühendus katkenuks ja proovi ise uuesti.
@@ -288,7 +361,7 @@ export default function App() {
     {toast && <div className={`toast ${toast.error ? 'toast-error' : ''}`} role="status">{toast.error ? <AlertCircle size={20}/> : <CheckCheck size={20}/>}<span>{toast.text}</span><button className="icon-button" onClick={() => setToast(null)} aria-label="Sulge teade"><X size={16}/></button></div>}
   </>;
   if (ui === 'next') {
-    const ctx = { page, navigate, status, systems, selection, setSelection, points, device, model, system, detail, zones, categories, firmware, aid, mode, subscriptions, activeNotices, errors, loading, refreshing, lastFetch, tick, refresh, bootstrap, online, stale, theme, themeChoice, setThemeChoice, musicHidden, setMusicHidden, visuals, setVisuals, favorites, favorite, search, setSearch, setEditing, notify, ovHours, pickOvHours, refreshSec, setRefreshSec, setUi, shared, targetLines, rawCount: rawPoints.length, airobot, weather, lux, climate: climate(outdoor?.value, airobot.view),
+    const ctx = { page, navigate, status, systems, selection, setSelection, points, device, model, system, detail, zones, categories, firmware, aid, mode, subscriptions, activeNotices, errors, loading, refreshing, lastFetch, tick, refresh, bootstrap, online, stale, theme, themeChoice, setThemeChoice, musicHidden, setMusicHidden, visuals, setVisuals, rememberPage, setRememberPage, rememberScroll, setRememberScroll, favorites, favorite, search, setSearch, setEditing, notify, ovHours, pickOvHours, refreshSec, setRefreshSec, setUi, shared, targetLines, rawCount: rawPoints.length, airobot, weather, lux, climate: climate(outdoor?.value, airobot.view),
       m: { supply, returnT, returnTarget, buffer, water, waterTarget, power, outdoor, heatingState, hwState, workMode, compressor } };
     return <><OfflineBanner online={networkOnline} serverOffline={serverOffline} lastFetch={lastFetch} onRetry={() => selection ? refresh() : bootstrap()}/><Suspense fallback={<div className="loading-grid" aria-label={t('shell.loadingUi')} style={{ padding: 32 }}><div className="skeleton large"/></div>}><NextUI ctx={ctx}/></Suspense>{overlays}</>;
   }
@@ -304,7 +377,7 @@ export default function App() {
       <div className="sidebar-bottom"><div className="connection-summary"><span className={`connection-symbol ${status?.connected ? 'connected' : ''}`}><Link2 size={17}/></span><div><b>myUplink</b><small>{status?.connected ? t('shell.connectedSecurely') : t('shell.notConfigured')}</small></div><i className={status?.connected ? 'tiny-dot' : 'tiny-dot gray-dot'}/></div><div className="sidebar-footer"><span>v1.0</span></div></div>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div className="breadcrumb"><button className="icon-button mobile-menu" aria-label={t('shell.openMenu')} onClick={() => setMobile(true)}><Menu size={21}/></button><Home size={15}/><span>{t('shell.myHome')}</span><ChevronRight size={13}/><b>{t(pages.find(p => p.id === page)?.label || 'titles.overview')}</b></div><div className="topbar-right"><span className="topbar-date"><CalendarDays size={15}/>{new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span><GeneralSettings themeChoice={themeChoice} setThemeChoice={setThemeChoice} ui={ui} setUi={setUi} ovHours={ovHours} pickOvHours={pickOvHours} refreshSec={refreshSec} setRefreshSec={setRefreshSec} musicHidden={musicHidden} setMusicHidden={setMusicHidden} visuals={visuals} setVisuals={setVisuals}/><button className="icon-button notification-button" aria-label={t('shell.notifications')} onClick={() => navigate('alarms')}><Bell size={19}/>{activeNotices.length > 0 && <i/>}</button><span className="avatar">MK</span></div></header>
+      <header className="topbar"><div className="breadcrumb"><button className="icon-button mobile-menu" aria-label={t('shell.openMenu')} onClick={() => setMobile(true)}><Menu size={21}/></button><Home size={15}/><span>{t('shell.myHome')}</span><ChevronRight size={13}/><b>{t(pages.find(p => p.id === page)?.label || 'titles.overview')}</b></div><div className="topbar-right"><span className="topbar-date"><CalendarDays size={15}/>{new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span><GeneralSettings themeChoice={themeChoice} setThemeChoice={setThemeChoice} ui={ui} setUi={setUi} ovHours={ovHours} pickOvHours={pickOvHours} refreshSec={refreshSec} setRefreshSec={setRefreshSec} musicHidden={musicHidden} setMusicHidden={setMusicHidden} visuals={visuals} setVisuals={setVisuals} rememberPage={rememberPage} setRememberPage={setRememberPage} rememberScroll={rememberScroll} setRememberScroll={setRememberScroll}/><button className="icon-button notification-button" aria-label={t('shell.notifications')} onClick={() => navigate('alarms')}><Bell size={19}/>{activeNotices.length > 0 && <i/>}</button><span className="avatar">MK</span></div></header>
       <main id="main">
         <div className="page-heading"><div><h1>{t(pages.find(p => p.id === page)?.label || 'titles.overview')}</h1><p>{t(`subtitles.${page}`)}</p></div><div className="heading-actions">{page === 'settings' && <span id="soojus-page-actions" className="page-actions-slot"/>}{page === 'overview' && <span className="weather-chip"><CloudSun size={22}/>{number(outdoor?.dv)}<span>{t('shell.weatherOut', { unit: outdoor?.du ?? tempUnit() })}</span>{climate(outdoor?.value, airobot.view).indoor != null && <>{' · '}{number(tempValue(climate(outdoor?.value, airobot.view).indoor))}<span>{t('shell.weatherIn', { unit: tempUnit() })}</span></>}</span>}<Button icon={RefreshCw} busy={refreshing} onClick={() => selection ? refresh() : bootstrap()}>{t('shell.refreshAction')}</Button></div></div>
         {(errors.global || errors.points) && <div role="alert" className="error-banner"><AlertCircle size={19}/><span>{errors.global || errors.points} {rawPoints.length > 0 && t('shell.latestShown')}</span><Button onClick={() => selection ? refresh() : bootstrap()}>{t('shell.retry')}</Button></div>}
@@ -325,7 +398,7 @@ export default function App() {
           {page === 'history' && <HistoryPage deviceId={selection} points={points} tick={tick} theme={theme} model={model} stateId={model === 'WZSV 92H3M' ? '17' : null} ventPoints={airobot.view?.configured && airobot.view.data ? airobot.view.points : []} luxPoints={lux.view?.configured && lux.view.data ? lux.view.points : []}/>}
           {page === 'alarms' && <AlarmsPage systemId={system?.systemId} tick={tick}/>}
           {page === 'device' && <DevicePage {...shared} firmware={firmware} aid={aid} subscriptions={subscriptions}/>}
-          {page === 'settings' && <SettingsPage status={status} notify={notify} onConnect={bootstrap} tick={tick} navigate={navigate} ui={ui} setUi={setUi} themeChoice={themeChoice} setThemeChoice={setThemeChoice} ovHours={ovHours} pickOvHours={pickOvHours} refreshSec={refreshSec} setRefreshSec={setRefreshSec} musicHidden={musicHidden} setMusicHidden={setMusicHidden} visuals={visuals} setVisuals={setVisuals} weather={weather} lux={lux}/>}
+          {page === 'settings' && <SettingsPage status={status} notify={notify} onConnect={bootstrap} tick={tick} navigate={navigate} ui={ui} setUi={setUi} themeChoice={themeChoice} setThemeChoice={setThemeChoice} ovHours={ovHours} pickOvHours={pickOvHours} refreshSec={refreshSec} setRefreshSec={setRefreshSec} musicHidden={musicHidden} setMusicHidden={setMusicHidden} visuals={visuals} setVisuals={setVisuals} rememberPage={rememberPage} setRememberPage={setRememberPage} rememberScroll={rememberScroll} setRememberScroll={setRememberScroll} weather={weather} lux={lux}/>}
           </Suspense>
         </>}
         <footer className="main-footer"><span><Waves size={14}/> SOOJUS</span><span>{t('shell.footerData')}: {directPrimary ? `${t('shell.footerDirect')}${lux.view?.upstreamProblem ? t('shell.footerDown') : ''}` : t('shell.footerApi')} <span className="footer-divider">·</span> {lastFetch ? `${t('shell.footerLast')} ${time(lastFetch)}` : t('shell.footerServer')}</span></footer>
