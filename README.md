@@ -40,7 +40,7 @@ Repos on `Dockerfile` ja `deploy/docker-compose.yml` (Soojus, Mosquitto, Node-RE
 
 ## Liides
 
-Rakendusel on kaks liidest, mille vahel saab valida: **Klassikaline** (külgriba, kaardid) ja **Uus · Kodu-plaan** (maja lõige, kus näidud on paigutatud seadmete juurde, ja viimase 24 tunni kokkuvõte). Vaheta ülariba **Üldseaded** menüüst või seadetes (*Seaded ja ühendus → Liides*); valik salvestub brauserisse. Aadress `?ui=next` või `?ui=classic` valib liidese otse. Mõlemad kasutavad samu andmeid, dialooge ja graafikuid; uus liides on `src/next/` kaustas ja laetakse alles siis, kui see valitakse. Uue liidese värvipalett genereeritakse käsuga `python3 scripts/make-next-palette.py`.
+Rakendusel on kaks liidest, mille vahel saab valida: **Klassikaline** (külgriba, kaardid) ja **Uus · Kodu-plaan** (maja lõige, kus näidud on paigutatud seadmete juurde, ja viimase 24 tunni kokkuvõte). Android TV / Google TV jaoks on eraldi native rakendus kaustas [`android-tv/`](android-tv/README.md). Vaheta ülariba **Üldseaded** menüüst või seadetes (*Seaded ja ühendus → Liides*); valik salvestub brauserisse. Aadress `?ui=next` või `?ui=classic` valib liidese otse. Mõlemad kasutavad samu andmeid, dialooge ja graafikuid; uus liides on `src/next/` kaustas ja laetakse alles siis, kui see valitakse. Uue liidese värvipalett genereeritakse käsuga `python3 scripts/make-next-palette.py`.
 
 ### Üldseaded
 

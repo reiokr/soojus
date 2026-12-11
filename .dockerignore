@@ -9,4 +9,5 @@ docs
 deploy
 e2e
 tests
+android-tv
 *.log
