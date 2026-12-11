@@ -37,6 +37,19 @@ export default function GeneralSettings({ themeChoice, setThemeChoice, ui, setUi
     {open && <div className="prefs-menu" role="dialog" aria-label={t('prefs.title')}>
       <div className="prefs-head"><b>{t('prefs.title')}</b><button type="button" className="icon-button" aria-label={t('prefs.close')} onClick={() => setOpen(false)}><X size={16}/></button></div>
 
+      {/* Mälu lülitid on menüü alguses, et need oleksid ka väikesel TV-ekraanil kohe nähtavad. */}
+      <label className="prefs-switch">
+        <PanelTop size={15}/>
+        <span><b>{t('prefs.rememberPage')}</b><small>{t('prefs.rememberPageHint')}</small></span>
+        <input type="checkbox" role="switch" checked={rememberPage} aria-label={t('prefs.rememberPage')} onChange={e => setRememberPage(e.target.checked)}/>
+      </label>
+
+      <label className="prefs-switch">
+        <MoveVertical size={15}/>
+        <span><b>{t('prefs.rememberScroll')}</b><small>{t('prefs.rememberScrollHint')}</small></span>
+        <input type="checkbox" role="switch" checked={rememberScroll} aria-label={t('prefs.rememberScroll')} onChange={e => setRememberScroll(e.target.checked)}/>
+      </label>
+
       <div className="prefs-group">
         <span className="prefs-label"><Palette size={15}/>{t('prefs.theme')}</span>
         <div className="segmented prefs-seg" role="group" aria-label={t('prefs.theme')}>
@@ -113,18 +126,6 @@ export default function GeneralSettings({ themeChoice, setThemeChoice, ui, setUi
         </div>
         <small className="prefs-note">{t('prefs.refreshHint')}</small>
       </div>}
-
-      <label className="prefs-switch">
-        <PanelTop size={15}/>
-        <span><b>{t('prefs.rememberPage')}</b><small>{t('prefs.rememberPageHint')}</small></span>
-        <input type="checkbox" role="switch" checked={rememberPage} aria-label={t('prefs.rememberPage')} onChange={e => setRememberPage(e.target.checked)}/>
-      </label>
-
-      <label className="prefs-switch">
-        <MoveVertical size={15}/>
-        <span><b>{t('prefs.rememberScroll')}</b><small>{t('prefs.rememberScrollHint')}</small></span>
-        <input type="checkbox" role="switch" checked={rememberScroll} aria-label={t('prefs.rememberScroll')} onChange={e => setRememberScroll(e.target.checked)}/>
-      </label>
 
       <label className="prefs-switch">
         <Music2 size={15}/>

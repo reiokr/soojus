@@ -60,13 +60,20 @@ test('TV-width top bar More menu opens and navigates', async ({ page }) => {
 });
 
 test('general settings can turn off page and scroll memory', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1400 });
+  await page.setViewportSize({ width: 960, height: 540 });
   await page.goto('/?ui=next&page=overview');
   await page.locator('.prefs-btn').click();
   const rememberPage = page.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' });
   const rememberScroll = page.getByRole('switch', { name: 'Jäta meelde kerimiskoht' });
   await expect(rememberPage).toBeChecked();
   await expect(rememberScroll).toBeChecked();
+  // Mälu lülitid peavad olema menüü alguses kohe nähtavad, ilma kerimiseta.
+  const visible = await page.evaluate(() => {
+    const menu = document.querySelector('.prefs-menu').getBoundingClientRect();
+    const box = document.querySelector('[aria-label="Jäta meelde viimati avatud leht"]').getBoundingClientRect();
+    return { top: box.top >= menu.top, bottom: box.bottom <= menu.bottom };
+  });
+  expect(visible).toEqual({ top: true, bottom: true });
   await rememberPage.uncheck();
   await rememberScroll.uncheck();
   expect(await page.evaluate(() => [localStorage.getItem('soojus.rememberPage'), localStorage.getItem('soojus.rememberScroll')])).toEqual(['0', '0']);
@@ -83,10 +90,15 @@ test('general settings can turn off page and scroll memory', async ({ page }) =>
 });
 
 test('settings page shows the page and scroll memory switches', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
   await page.goto('/?ui=next&page=settings');
   const pane = page.locator('.pane').filter({ has: page.locator('.pane-heading b', { hasText: /^Üldseaded$/ }) });
-  await expect(pane.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' })).toBeChecked();
-  await expect(pane.getByRole('switch', { name: 'Jäta meelde kerimiskoht' })).toBeChecked();
+  const pageSwitch = pane.getByRole('switch', { name: 'Jäta meelde viimati avatud leht' });
+  const scrollSwitch = pane.getByRole('switch', { name: 'Jäta meelde kerimiskoht' });
+  await expect(pageSwitch).toBeChecked();
+  await expect(scrollSwitch).toBeChecked();
+  await expect(pageSwitch).toBeInViewport();
+  await expect(scrollSwitch).toBeInViewport();
 });
 
 test('reopening the app restores the scroll position on the same page', async ({ page }) => {
