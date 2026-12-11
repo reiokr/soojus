@@ -34,11 +34,27 @@ class SettingsStore(context: Context) {
             prefs.edit().putString(KEY_LAST_SCREEN, value).apply()
         }
 
+    /** Jõulurežiim: AUTO (23.–26.12) / ON / OFF. */
+    var christmasMode: String
+        get() = prefs.getString(KEY_CHRISTMAS_MODE, "AUTO") ?: "AUTO"
+        set(value) {
+            prefs.edit().putString(KEY_CHRISTMAS_MODE, value).apply()
+        }
+
+    /** Kuupäev (YYYY-MM-DD), millal jõuluvaade viimati näidati — kord päevas. */
+    var christmasLastShown: String
+        get() = prefs.getString(KEY_CHRISTMAS_SHOWN, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_CHRISTMAS_SHOWN, value).apply()
+        }
+
     companion object {
         private const val KEY_SERVER_URL = "serverUrl"
         private const val KEY_PRICE = "price"
         private const val KEY_REFRESH = "refreshSeconds"
         private const val KEY_LAST_SCREEN = "lastScreen"
+        private const val KEY_CHRISTMAS_MODE = "christmasMode"
+        private const val KEY_CHRISTMAS_SHOWN = "christmasShown"
         const val DEFAULT_PRICE = 0.22
         const val DEFAULT_REFRESH_SECONDS = 30
     }

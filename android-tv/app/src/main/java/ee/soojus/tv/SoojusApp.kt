@@ -61,9 +61,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ee.soojus.tv.data.SettingsStore
 import ee.soojus.tv.ui.alertBadgeCount
 import ee.soojus.tv.ui.components.focusBorder
 import ee.soojus.tv.ui.screens.AlarmsScreen
+import ee.soojus.tv.ui.screens.ChristmasScreen
 import ee.soojus.tv.ui.screens.EnergyScreen
 import ee.soojus.tv.ui.screens.HomeScreen
 import ee.soojus.tv.ui.screens.SettingsScreen
@@ -89,7 +91,7 @@ enum class Screen(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun SoojusApp(viewModel: SoojusViewModel = viewModel()) {
+fun SoojusApp(forceChristmas: Boolean = false, viewModel: SoojusViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var screenName by rememberSaveable {
         mutableStateOf(
@@ -101,6 +103,40 @@ fun SoojusApp(viewModel: SoojusViewModel = viewModel()) {
     val context = LocalContext.current
     val initialNavFocus = remember { FocusRequester() }
     val ventRefreshFocus = remember { FocusRequester() }
+
+    // --- Jõuluüllatus -------------------------------------------------------
+    val settings = remember { SettingsStore(context) }
+    var christmasMode by remember { mutableStateOf(settings.christmasMode) }
+    var showChristmas by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        showChristmas = forceChristmas ||
+            Christmas.shouldShow(settings.christmasMode, settings.christmasLastShown)
+    }
+
+    if (showChristmas) {
+        ChristmasScreen(
+            onDismiss = {
+                settings.christmasLastShown = java.time.LocalDate.now().toString()
+                showChristmas = false
+            },
+            onOpenGo3 = {
+                val pkg = "tv.go3.android.tv"
+                val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+                    ?: Intent().setClassName(
+                        pkg,
+                        "pl.atende.mobile.tv.ui.gui.main.activity.SplashActivity"
+                    )
+                runCatching {
+                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.onFailure {
+                    Toast.makeText(context, "Go3 rakendust ei leitud.", Toast.LENGTH_LONG).show()
+                }
+                Unit
+            }
+        )
+        return
+    }
 
     LaunchedEffect(Unit) {
         delay(120)
@@ -186,7 +222,12 @@ fun SoojusApp(viewModel: SoojusViewModel = viewModel()) {
                     onRefreshChange = { viewModel.updateRefreshSeconds(it) },
                     onRefresh = { viewModel.refresh(manual = true) },
                     onSaveSnapshot = { viewModel.saveSnapshot() },
-                    onOpenWeb = openWebSettings
+                    onOpenWeb = openWebSettings,
+                    christmasMode = christmasMode,
+                    onChristmasModeChange = {
+                        christmasMode = it
+                        settings.christmasMode = it
+                    }
                 )
             }
         }

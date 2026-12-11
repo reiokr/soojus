@@ -57,7 +57,9 @@ fun SettingsScreen(
     onRefreshChange: (Int) -> Unit,
     onRefresh: () -> Unit,
     onSaveSnapshot: () -> Unit,
-    onOpenWeb: () -> Unit
+    onOpenWeb: () -> Unit,
+    christmasMode: String = ee.soojus.tv.Christmas.AUTO,
+    onChristmasModeChange: (String) -> Unit = {}
 ) {
     var url by remember(state.serverUrl) { mutableStateOf(state.serverUrl) }
     val trimmedUrl = url.trim()
@@ -240,7 +242,41 @@ fun SettingsScreen(
                                 },
                                 selected = state.refreshSeconds == seconds,
                                 onClick = { onRefreshChange(seconds) },
-                                modifier = Modifier.weight(1f).focusProperties { down = FocusRequester.Cancel }
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text("JÕULUD", style = MaterialTheme.typography.labelMedium, color = SoojusMuted)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Jõuluvaade (kuusk, lumi ja muusika) avaneb rakenduse avamisel 23.–26.12 kord päevas. " +
+                            "Siit saad selle alati sisse või välja lülitada.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SoojusMuted
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        for (mode in ee.soojus.tv.Christmas.modes) {
+                            ChoiceButton(
+                                text = when (mode) {
+                                    ee.soojus.tv.Christmas.AUTO -> "Automaatne"
+                                    ee.soojus.tv.Christmas.ON -> "Sees"
+                                    else -> "Väljas"
+                                },
+                                selected = christmasMode == mode,
+                                onClick = { onChristmasModeChange(mode) },
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }

@@ -4,7 +4,7 @@ Kõik helid sünteesitakse siin (Rhodes-laadne klaver, nailonkitarr, bass, harja
 kestab täpselt 60 s ning kõik sabad (kaja) keeratakse algusesse tagasi, mistõttu silmus on pausita ja kliksita.
 Käivitus: python3 scripts/make-music.py  (vajab numpy, scipy ja ffmpeg-i)
 Lugude nimekiri (id, pealkiri) peab ühtima failiga src/next/live/ambience.js."""
-import pathlib, subprocess, tempfile, wave
+import pathlib, subprocess, tempfile, wave, shutil
 import numpy as np
 from scipy.signal import butter, sosfilt
 
@@ -88,6 +88,26 @@ def pluck(f, dur, vel):
     s[:1200] += bp(rng.standard_normal(1200), 700, 2800) * np.exp(-np.arange(1200) / 260) * .05
     return s * vel * .4
 
+
+def musicbox(f, dur, vel):
+    """Muusikatoosi tämber jõuluteemale: ere algus, kiire sumbumine."""
+    n = int((dur + 1.4) * SR); t = np.arange(n) / SR
+    s = np.sin(TAU * f * t)
+    s += 0.42 * np.sin(TAU * 2 * f * t + .3) * np.exp(-t * 4.0)
+    s += 0.22 * np.sin(TAU * 3 * f * t + .8) * np.exp(-t * 6.5)
+    s += 0.10 * np.sin(TAU * 5 * f * t + .2) * np.exp(-t * 9.0)
+    amp = (1 - np.exp(-t / 0.004)) * np.exp(-t * 1.9)
+    amp *= np.where(t > dur, np.exp(-(t - dur) * 6.0), 1.0)
+    return s * amp * vel * 0.42
+
+
+def sleigh(vel):
+    """Kellahelmeste (sleigh bell) heli."""
+    n = int(0.22 * SR); t = np.arange(n) / SR
+    x = hp(rng.standard_normal(n), 5200, 2)
+    x += 0.4 * np.sin(TAU * 3100 * t) * np.exp(-t * 26)
+    return x * np.exp(-t * 26) * vel * 0.5
+
 def build(c, ref_rms=None):
     reseed(c['seed'])
     SPB = 60 / c['bpm']; BARS = c['bars']; N = round(BARS * 4 * SPB * SR); PAD = 8 * SR
@@ -96,7 +116,12 @@ def build(c, ref_rms=None):
     def jitter(ms=7): return rng.normal(0, ms / 1000)
     epT, bsT, padT, gtT = (Track(N, PAD) for _ in range(4))
     kT, sT, hT = (Track(N, PAD) for _ in range(3))
+    melT, slT = Track(N, PAD), Track(N, PAD)
     chords = c['chords']
+
+    # Jõuluteema: muusikatoosi meloodia (noodid on avalik omand, nt Jingle Bells 1857)
+    for bar, beat, midi, dur, vel in c.get('melody', []):
+        melT.add((bar * 4 + beat) * SPB, musicbox(hz(midi), dur * SPB, vel))
 
     for ci, (root, voicing, _) in enumerate(chords):
         nxt = chords[(ci + 1) % len(chords)][0]
@@ -143,6 +168,17 @@ def build(c, ref_rms=None):
                 sT.add((b0 + pos) * SPB + jitter(6), brush(.34 * rng.uniform(.85, 1)))
         for step in range(2 * 8, BARS * 8):
             hT.add(step / 2 * SPB + jitter(4), hat((.3 if step % 2 else .18) * rng.uniform(.8, 1.0)))
+    elif style == 'jingle':
+        for bar in range(BARS):
+            b0 = bar * 4
+            for pos, v in ((0, .5), (2, .34)):
+                kT.add((b0 + pos) * SPB + jitter(4), kick(v * rng.uniform(.9, 1)))
+            for pos in (1, 3):
+                sT.add((b0 + pos) * SPB + jitter(6), brush(.2 * rng.uniform(.85, 1)))
+            for step in range(8):
+                pos = step / 2
+                slT.add((b0 + pos) * SPB + jitter(3),
+                        sleigh((.26 if step % 2 else .16) * rng.uniform(.85, 1.0)))
 
     def reverb(x, rt=c.get('rt', 2.4), damp=3800, pre=0.022):
         irs = []
@@ -156,6 +192,7 @@ def build(c, ref_rms=None):
 
     ep_m, bs_m, pad_m, gt_m = lp(epT.fold(), 2400), bsT.fold(), padT.fold(), gtT.fold()
     k_m, s_m, h_m = kT.fold(), sT.fold(), hT.fold()
+    mel_m, sl_m = melT.fold(), slT.fold()
     t = np.arange(N) / SR
 
     lfo = 0.28 * np.sin(TAU * t * max(1, round(BARS / 4)) / (N / SR))
@@ -164,10 +201,11 @@ def build(c, ref_rms=None):
     gtL, gtR = gt_m * .9, np.roll(gt_m, int(.009 * SR)) * .8
     bg = c.get('bass_gain', 1.0)
 
-    dryL = epL + bs_m * .9 * bg + padL * .5 + k_m * .85 + s_m * .5 + h_m * .18 + gtL
-    dryR = epR + bs_m * .9 * bg + padR * .5 + k_m * .85 + s_m * .5 + h_m * .27 + gtR
+    dryL = epL + bs_m * .9 * bg + padL * .5 + k_m * .85 + s_m * .5 + h_m * .18 + gtL + mel_m * .62 + sl_m * .34
+    dryR = epR + bs_m * .9 * bg + padR * .5 + k_m * .85 + s_m * .5 + h_m * .27 + gtR + np.roll(mel_m, int(.006 * SR)) * .58 + sl_m * .34
 
-    send = ep_m * .5 + pad_m * c.get('pad_gain', 1) * .45 + s_m * .7 + h_m * .08 + gt_m * .35
+    send = (ep_m * .5 + pad_m * c.get('pad_gain', 1) * .45 + s_m * .7 + h_m * .08 + gt_m * .35
+            + mel_m * .5 + sl_m * .25)
     wetL, wetR = reverb(send)
 
     vinyl = np.zeros(N)
@@ -222,6 +260,37 @@ SONGS = [
                  (45, [60, 64, 67, 71], 'Am9'), (38, [60, 64, 66, 69], 'D13')],
          gtr=[[(0, 2.0, .8, [0, 1, 2, 3]), (1.5, 1.5, .5, [2, 3]), (3, 1.0, .45, [1, 2, 3])],
               [(0, 1.5, .7, [0, 1, 2, 3]), (1.5, 1.0, .5, [2, 3]), (2.5, 1.5, .55, [1, 2, 3])]]),
+    dict(id='joulud', title='Jõulud', seed=2412, bpm=104, bars=16, swing=0, ep=False, drums='jingle',
+         rt=2.0, vinyl=.15, pad_gain=.8, lowpass=13500,
+         android='android-tv/app/src/main/res/raw',
+         bass=lambda r, n: [(0, r - 12, 1.6, .75), (2, r - 12, 1.2, .55)],
+         chords=[(48, [60, 64, 67, 72], 'C'), (48, [60, 64, 67, 72], 'C'),
+                 (41, [60, 65, 69, 72], 'F'), (48, [60, 64, 67, 72], 'C'),
+                 (43, [59, 62, 67, 71], 'G'), (48, [60, 64, 67, 72], 'C'),
+                 (41, [60, 65, 69, 72], 'F'), (48, [60, 64, 67, 72], 'C')],
+         melody=[
+             # "Jin-gle bells, jin-gle bells, jin-gle all the way"
+             (0, 0, 64, 1, .90), (0, 1, 64, 1, .90), (0, 2, 64, 2, .85),
+             (1, 0, 64, 1, .90), (1, 1, 64, 1, .90), (1, 2, 64, 2, .85),
+             (2, 0, 64, .5, .90), (2, .5, 67, .5, .90), (2, 1, 72, .5, .95),
+             (2, 1.5, 74, .5, .95), (2, 2, 76, 2, .90),
+             # "Oh what fun it is to ride in a one-horse o-pen sleigh"
+             (3, 0, 77, 1, .90), (3, 1, 77, 1, .90), (3, 2, 77, 1, .90), (3, 3, 77, 1, .90),
+             (4, 0, 77, 1, .90), (4, 1, 76, 1, .90), (4, 2, 76, 1, .90), (4, 3, 76, 1, .90),
+             (5, 0, 76, 1, .90), (5, 1, 74, 1, .90), (5, 2, 74, 1, .90), (5, 3, 76, 1, .90),
+             (6, 0, 74, 2, .90), (6, 2, 79, 2, .85),
+             # kordus
+             (7, 0, 64, 1, .90), (7, 1, 64, 1, .90), (7, 2, 64, 2, .85),
+             (8, 0, 64, 1, .90), (8, 1, 64, 1, .90), (8, 2, 64, 2, .85),
+             (9, 0, 64, .5, .90), (9, .5, 67, .5, .90), (9, 1, 72, .5, .95),
+             (9, 1.5, 74, .5, .95), (9, 2, 76, 2, .90),
+             (10, 0, 77, 1, .90), (10, 1, 77, 1, .90), (10, 2, 77, 1, .90), (10, 3, 77, 1, .90),
+             (11, 0, 77, 1, .90), (11, 1, 76, 1, .90), (11, 2, 76, 1, .90), (11, 3, 76, 1, .90),
+             (12, 0, 79, 1, .90), (12, 1, 79, 1, .90), (12, 2, 77, 1, .90), (12, 3, 74, 1, .90),
+             (13, 0, 72, 4, .95),
+             (14, 0, 67, 1.5, .80), (14, 2, 72, 1.5, .85),
+             (15, 0, 72, 4, .90),
+         ]),
 ]
 
 if __name__ == '__main__':
@@ -237,4 +306,9 @@ if __name__ == '__main__':
                 w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-codec:a', 'libmp3lame', '-q:a', '4',
                             '-metadata', f"title={song['title']} (silmus)", str(dst / f"{song['id']}.mp3")], check=True)
+        if song.get('android'):
+            target = pathlib.Path(song['android'])
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(dst / f"{song['id']}.mp3", target / f"{song['id']}.mp3")
+            print('  ->', target / f"{song['id']}.mp3")
         print('OK', song['id'], f'{N / SR:.3f} s', 'peak', round(float(np.abs(pcm).max() / 32767), 2))

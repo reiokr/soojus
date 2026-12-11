@@ -2,7 +2,7 @@
 
 Native Android TV / Google TV rakendus olemasoleva Soojuse API põhjal.
 
-## Versioon 0.3.0
+## Versioon 0.4.0
 
 - **Kodu** – välis-/sisetemperatuur, tarbevesi, kompressor, küte, akupaak ja häirete kokkuvõte.
 - **Ilm** – Open-Meteo hetkeilm ja prognoos samast serveri `/api/weather` allikast nagu veebirakenduses: temperatuur, tuntav temperatuur, tuul, niiskus, õhurõhk, sademed, päike, UV, pilvisus, nähtavus ja lumikate. Eraldi vahekaardid „Praegu“, „Prognoos“ (12 h + 7 päeva) ja „Üksikasjad“. Asukoht ja ilmaandmete vahemälu tulevad serverist, seega TV-s pole eraldi ilmateenuse seadistust.
@@ -13,6 +13,9 @@ Native Android TV / Google TV rakendus olemasoleva Soojuse API põhjal.
 - **Seaded** – serveri URL koos http/https valideerimisega, hinnanguline elektrihind, värskendusintervall, ühenduse test, andmete hetktõmmis ja „Ava veebiseaded“.
 - **Vastupidavus** – viimane hea seis (sh ilm) salvestatakse TV privaatsesse ketta-cache'i. Kui server või Tailscale ei vasta, näidatakse viimaseid teadaolevaid väärtusi kollase märkega „Andmed vanad“ ja proovitakse automaatselt uuesti.
 - **Mugavus** – viimati avatud ekraan taastatakse järgmisel käivitusel. D-puldil on korraga ainult üks aktiivne fookus; vasakule vajutades liigud sisust menüüsse ja paremale tagasi sisusse.
+- **Jõulud** – 23.–26.12 avaneb rakenduse käivitamisel jõuluvaade: kuusk, langev lumi, originaal jõululugu ja väike menüü („Jätka“, muusika sisse/välja, „Ava Go3“). Näidatakse kord päevas; Seaded → JÕULUD alt saab valida „Automaatne / Sees / Väljas“.
+
+> Jõulud: kui soovid, et kuusk tuleks kohe TV sisselülitamisel, pane Projectivys autostardiks 23.–26.12. ajaks soojus-rakendus (vt `docs/tv-joulud.md`).
 
 Täpsem tariif/arve, teavitused, varukoopia, Luxtronik, myUplink ja ventilatsiooni lisasätted jäävad veebirakendusse.
 

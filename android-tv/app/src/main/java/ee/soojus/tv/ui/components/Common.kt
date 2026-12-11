@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ee.soojus.tv.ui.theme.SoojusBackground
 import ee.soojus.tv.ui.theme.SoojusError
+import ee.soojus.tv.ui.theme.SoojusInk
 import ee.soojus.tv.ui.theme.SoojusMuted
 import ee.soojus.tv.ui.theme.SoojusOk
 import ee.soojus.tv.ui.theme.SoojusTeal
@@ -296,7 +297,13 @@ fun ChoiceButton(
         modifier = modifier
             .height(58.dp)
             .onFocusChanged { focused = it.isFocused }
-            .then(focusBorder(focused)),
+            .then(
+                if (selected) {
+                    Modifier.border(if (focused) 3.dp else 0.dp, SoojusInk, RoundedCornerShape(12.dp))
+                } else {
+                    focusBorder(focused)
+                }
+            ),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = when {

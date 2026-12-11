@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             SoojusTheme {
-                SoojusApp()
+                SoojusApp(forceChristmas = intent?.getBooleanExtra("christmas", false) == true)
             }
         }
     }
