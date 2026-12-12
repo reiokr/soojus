@@ -46,6 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import ee.soojus.tv.R
 import ee.soojus.tv.ui.theme.SoojusHeat
 import ee.soojus.tv.ui.theme.SoojusMuted
@@ -77,11 +80,14 @@ private val snowWhite = Color(0xFFEFF7F7)
 @Composable
 fun ChristmasScreen(
     onDismiss: () -> Unit,
-    onOpenGo3: () -> Unit
+    onOpenGo3: () -> Unit,
+    musicEnabled: Boolean = true,
+    onMusicChange: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
-    var muted by remember { mutableStateOf(false) }
+    var muted by remember { mutableStateOf(!musicEnabled) }
     val player = remember { mutableStateOf<MediaPlayer?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     var seconds by remember { mutableFloatStateOf(0f) }
     val firstButton = remember { FocusRequester() }
 
@@ -104,19 +110,39 @@ fun ChristmasScreen(
         val mp = runCatching { MediaPlayer.create(context, R.raw.joulud) }.getOrNull()
         mp?.isLooping = true
         mp?.setVolume(0.28f, 0.28f)
-        runCatching { mp?.start() }
         player.value = mp
         onDispose {
-            runCatching {
-                mp?.stop()
-                mp?.release()
-            }
+            runCatching { mp?.stop() }
+            runCatching { mp?.release() }
             player.value = null
         }
     }
-    LaunchedEffect(muted) {
-        val v = if (muted) 0f else 0.28f
-        runCatching { player.value?.setVolume(v, v) }
+
+    // Mängib ainult siis, kui rakendus on ees ja muusika pole välja lülitatud.
+    DisposableEffect(lifecycleOwner, muted) {
+        fun play() {
+            val mp = player.value ?: return
+            runCatching { if (!mp.isPlaying) mp.start() }
+        }
+        fun pause() {
+            val mp = player.value ?: return
+            runCatching { if (mp.isPlaying) mp.pause() }
+        }
+
+        if (muted) pause() else play()
+
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> if (!muted) play()
+                Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_PAUSE -> pause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            pause()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -175,7 +201,10 @@ fun ChristmasScreen(
                 FestiveButton(
                     text = if (muted) "Muusika sisse" else "Muusika välja",
                     primary = false,
-                    onClick = { muted = !muted },
+                    onClick = {
+                        muted = !muted
+                        onMusicChange(!muted)
+                    },
                     modifier = Modifier.width(340.dp)
                 )
                 Spacer(Modifier.height(12.dp))

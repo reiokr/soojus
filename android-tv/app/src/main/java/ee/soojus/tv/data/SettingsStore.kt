@@ -48,6 +48,13 @@ class SettingsStore(context: Context) {
             prefs.edit().putString(KEY_CHRISTMAS_SHOWN, value).apply()
         }
 
+    /** Kas jõululugu mängib (kasutaja valik jääb meelde ka järgmiseks korraks). */
+    var christmasMusic: Boolean
+        get() = prefs.getBoolean(KEY_CHRISTMAS_MUSIC, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_CHRISTMAS_MUSIC, value).apply()
+        }
+
     companion object {
         private const val KEY_SERVER_URL = "serverUrl"
         private const val KEY_PRICE = "price"
@@ -55,6 +62,7 @@ class SettingsStore(context: Context) {
         private const val KEY_LAST_SCREEN = "lastScreen"
         private const val KEY_CHRISTMAS_MODE = "christmasMode"
         private const val KEY_CHRISTMAS_SHOWN = "christmasShown"
+        private const val KEY_CHRISTMAS_MUSIC = "christmasMusic"
         const val DEFAULT_PRICE = 0.22
         const val DEFAULT_REFRESH_SECONDS = 30
     }

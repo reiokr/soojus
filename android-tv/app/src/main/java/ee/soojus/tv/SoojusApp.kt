@@ -133,7 +133,9 @@ fun SoojusApp(forceChristmas: Boolean = false, viewModel: SoojusViewModel = view
                     Toast.makeText(context, "Go3 rakendust ei leitud.", Toast.LENGTH_LONG).show()
                 }
                 Unit
-            }
+            },
+            musicEnabled = settings.christmasMusic,
+            onMusicChange = { settings.christmasMusic = it }
         )
         return
     }

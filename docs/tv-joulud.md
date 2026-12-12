@@ -14,6 +14,10 @@ väike menüü. Avaneb rakenduse käivitamisel **23.–26.12**, kord päevas.
 Menüü nupud: **Jätka** (sulgub ja salvestab, et täna rohkem ei näita),
 **Muusika sisse/välja**, **Ava Go3**.
 
+Muusika mängib ainult siis, kui rakendus on ees: Home-nupp, TV puhkeseisund
+või mõne teise rakenduse avamine peatab selle automaatselt. „Muusika välja“
+valik jääb meelde ka järgmiseks korraks.
+
 Muusika on originaal, autoriõigusteta lugu („Jõulud“, Jingle Bells'i viis,
 avalik omand), genereeritud `scripts/make-music.py`-ga ja pakitud rakendusse
 (`app/src/main/res/raw/joulud.mp3`).
