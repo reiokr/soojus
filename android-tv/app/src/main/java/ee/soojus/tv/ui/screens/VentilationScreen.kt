@@ -97,6 +97,9 @@ fun VentilationScreen(
     val currentMode = view?.mode
     val busy = state.ventBusy
     var pending by remember { mutableStateOf<PendingVent?>(null) }
+    // Fookuse ankrud režiiminuppude kahele reale, et üles-liikumine ei katkeks.
+    val modeAutoFocus = remember { FocusRequester() }
+    val modeManualFocus = remember { FocusRequester() }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -191,7 +194,9 @@ fun VentilationScreen(
                                     selected = currentMode == "auto",
                                     current = currentMode == "auto",
                                     onClick = { if (!busy) pending = pendingFor(VentControlRequest(mode = "auto")) },
-                                    modifier = Modifier.weight(1f).focusProperties { up = FocusRequester.Cancel }
+                                    modifier = Modifier.weight(1f)
+                                        .focusRequester(modeAutoFocus)
+                                        .focusProperties { up = refreshFocus }
                                 )
                                 ModeButton(
                                     title = "Manuaalne",
@@ -209,7 +214,9 @@ fun VentilationScreen(
                                             )
                                         }
                                     },
-                                    modifier = Modifier.weight(1f).focusProperties { up = FocusRequester.Cancel }
+                                    modifier = Modifier.weight(1f)
+                                        .focusRequester(modeManualFocus)
+                                        .focusProperties { up = refreshFocus }
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -226,7 +233,7 @@ fun VentilationScreen(
                                             )
                                         }
                                     },
-                                    modifier = Modifier.weight(1f).focusProperties { up = FocusRequester.Cancel }
+                                    modifier = Modifier.weight(1f).focusProperties { up = modeAutoFocus }
                                 )
                                 ModeButton(
                                     title = "Ülerõhk",
@@ -241,7 +248,7 @@ fun VentilationScreen(
                                             )
                                         }
                                     },
-                                    modifier = Modifier.weight(1f).focusProperties { up = FocusRequester.Cancel }
+                                    modifier = Modifier.weight(1f).focusProperties { up = modeManualFocus }
                                 )
                             }
                         }
