@@ -309,7 +309,9 @@ private fun NavigationRail(
                 selected = item == selected,
                 badge = if (item == Screen.ALARMS) state.alertBadgeCount() else 0,
                 initialFocus = if (item == selected) initialFocus else null,
-                rightFocus = if (item == selected && item == Screen.VENTILATION) ventRefreshFocus else null,
+                // Vana erijuht Värskenda-nupule (ventRefreshFocus) eemaldatud: kui päis on
+                // LazyColumn'ist välja kerinud, ei oleks FocusRequester enam seotud ja rakendus jookseb kokku.
+                rightFocus = null,
                 onClick = { onSelect(item) }
             )
             Spacer(Modifier.height(3.dp))

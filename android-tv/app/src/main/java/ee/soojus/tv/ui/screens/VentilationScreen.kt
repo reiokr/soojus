@@ -196,7 +196,6 @@ fun VentilationScreen(
                                     onClick = { if (!busy) pending = pendingFor(VentControlRequest(mode = "auto")) },
                                     modifier = Modifier.weight(1f)
                                         .focusRequester(modeAutoFocus)
-                                        .focusProperties { up = refreshFocus }
                                 )
                                 ModeButton(
                                     title = "Manuaalne",
@@ -216,7 +215,6 @@ fun VentilationScreen(
                                     },
                                     modifier = Modifier.weight(1f)
                                         .focusRequester(modeManualFocus)
-                                        .focusProperties { up = refreshFocus }
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
