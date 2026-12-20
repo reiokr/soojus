@@ -531,6 +531,18 @@ export default {
     readingsWater: 'Tarbevee näidud', readingsHeat: 'Kütteringi näidud', reported: 'Seadme raporteeritud väärtused',
     scheduleNote: 'Ajagraafikuid see seade avaliku API kaudu ei paku. Ajastust saad hallata seadme enda juhtpaneelilt.'
   },
+  dhwSettings: {
+    primary: 'Põhiseaded',
+    primaryHint: 'Igapäevaselt kasutatavad tarbevee seadistused.',
+    advanced: 'Lisavõimalused',
+    advancedHint: 'Ühekordne kiirlaadimine ja ajutine kõrgendatud tarbevesi. Kõrgendatud tarbevee siht ja kestus toimivad koos lülitiga ega muuda tavalist sihttemperatuuri.',
+    modeHint: 'Automaatne režiim järgib tarbevee ajakava ja hüstereesi. Party hoiab sooja vett kuni 24 h, Puhkuseprogramm peatab kütmise, Lisakütteal. kasutab teist soojusallikat ja Väljas lülitab tarbevee kütmise välja.',
+    setpointHint: 'Tavaline sihttemperatuur. Pump alustab kütmist, kui vesi jääb hüstereesi (2 K) võrra sihist allapoole, ja lõpetab sihi juures.',
+    quickChargeHint: 'Ühekordne kiirlaadimine: kütmine käivitub kohe ja eirab ajakava blokeeringuid. Kasutab tavalist sihttemperatuuri. Lülita uuesti välja, kui sooja vee vajadus on kaetud.',
+    boostHint: 'Ajutine kõrgendatud tarbevesi: tõstab sihi kõrgendatud sihini ja lülitub valitud kestuse möödudes ise välja. Rakenduse Legionella programm juhib seda ise.',
+    boostTargetHint: 'Sihttemperatuur, mida kasutatakse ainult siis, kui kõrgendatud tarbevesi on sees. Tavaline sihttemperatuur jääb samaks.',
+    boostDurationHint: 'Kui kaua kõrgendatud siht kehtib. Aja möödudes lülitub kõrgendatud tarbevesi automaatselt välja. 1800 sekundit on 30 minutit.'
+  },
   energy: {
     title: 'Energia ja kulu', subtitle: 'Toodetud soojus, tarbitud elekter, COP ja kulu valitud perioodil.',
     summary: 'Kokkuvõte', chartTitle: 'Päevane energia', tableTitle: 'Päevade kaupa',

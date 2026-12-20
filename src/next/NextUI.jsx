@@ -22,6 +22,7 @@ const EnergyPage = lazy(() => import('./energy.jsx'));
 const HeatingCurvePage = lazy(() => import('./curve.jsx'));
 import { co2Quality, climatePoints, climateQuery, readingQuality } from '../ventilation-logic.js';
 import { pumpState, stateSentence, formatDuration, daySummary, secondsAsText, dhwQuality, bufferQuality, temperatureTrend, systemDiagnostics, tempColor } from './logic.js';
+import { splitDhwSettings, dhwDescriptionKey } from '../dhw-settings.js';
 import { buildReportModel, buildReportHtml, buildReportText, buildReportDocument } from './error-report.js';
 import './palette.css';
 import './next.css';
@@ -327,8 +328,24 @@ function hintText(p) {
   if (p.parameterId === '6147') return t('hint.step30');
   return t('hint.range', { min: number(p.du === tempUnit() ? tempValue(p.min) : p.min), max: number(p.du === tempUnit() ? tempValue(p.max) : p.max), unit: p.du || '', step: number(p.du === tempUnit() ? tempStep(p.step) : p.step, 3) }).replace(/\s+/g, ' ');
 }
+// Lülitite puhul piisab valikute arvu asemel sisulisest selgitusest.
+function dhwMetaText(p) {
+  return ['5004', '25000', '25001'].includes(String(p.parameterId)) ? '' : hintText(p);
+}
 
-const zoneLabel = name => /tarbeveetootmine/i.test(name) ? t('zone.hwProduction') : /kõrgendatud/i.test(name) ? t('zone.hwBoost') : name;
+function DhwSettingRow({ point, online, setEditing }) {
+  const descKey = dhwDescriptionKey(point);
+  const hint = dhwMetaText(point);
+  return <li>
+    <div>
+      <b>{point.label}</b>
+      {descKey && <small className="nx-setting-desc">{t(descKey)}</small>}
+      {hint && <small className="nx-setting-meta">{hint}</small>}
+    </div>
+    <strong>{valueText(point)}</strong>
+    <button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'point', point })} aria-label={t('control.editAria', { label: point.label })}><Pencil size={15}/>{t('control.edit')}</button>
+  </li>;
+}
 
 function usePointTrend(deviceId, pointId, tick) {
   const [trend, setTrend] = useState(null);
@@ -424,6 +441,7 @@ function Control({ ctx, water }) {
   const waterTrend = usePointTrend(water ? ctx.selection : null, water ? m.water?.parameterId : null, ctx.tick);
   const group = water ? 'Tarbevesi' : 'Küte';
   const writable = points.filter(p => p.group === group && p.writable);
+  const dhw = water ? splitDhwSettings(writable) : null;
   // 40010 on sama paagiandur tsooni "Kõrgendatud tarbevesi" kaudu (vt README): kaart on duplikaat
   // ja näidatakse ainult siis, kui väärtus kunagi päris tarbevee temperatuurist erineb.
   const readings = points.filter(p => p.group === group && !p.writable)
@@ -443,7 +461,6 @@ function Control({ ctx, water }) {
         quality: { key: 'key', label: legRunning ? 'legionella' : 'aktiivne' }
       }].filter(Boolean)
     : [lt?.brineIn != null && { label: t('control.brineIn'), value: tempText(lt.brineIn, 1) }, lt?.brineOut != null && { label: t('control.brineOut'), value: tempText(lt.brineOut, 1) }, lt?.hotGas != null && { label: t('control.hotGas'), value: tempText(lt.hotGas, 1) }, cl.indoor != null && { label: t('control.indoorTemp'), value: tempText(cl.indoor, 1), quality: readingQuality('temp', cl.indoor) }, cl.outdoor != null && { label: t('control.outdoorTemp', { source: cl.outdoorSource === 'soojuspump' ? t('control.sourcePump') : t('control.sourceVent') }), value: tempText(cl.outdoor, 1) }, { label: t('diag.power'), value: power == null ? '—' : `${number(power, 2)} kW` }].filter(Boolean);
-  const waterZones = water ? zones : [];
   const state = pumpState(m);
   // Värv ainult seal, kus on võrreldav norm. Pealevool ja tagasivool jäävad teadlikult neutraalseks,
   // sest tarbevee kütmise ajal muutuvad need ajutiselt. Sihtväärtus on eraldi (teal) märgitud.
@@ -470,12 +487,23 @@ function Control({ ctx, water }) {
   const trendCard = <Trend ctx={ctx} initial={water ? 'water' : 'heat'}/>;
   const legionellaCard = water ? <LegionellaPanel notify={ctx.notify}/> : null;
   const settingsCard = <Pane id={`${water ? 'water' : 'heat'}.settings`} title={t('control.settings')} subtitle={open => open ? t('control.settingsOpenHint') : t('control.settingsClosedHint')} level={2} className="nx-panel nx-settings-panel">
-    <ul className="nx-rows">
-      {writable.map(p => <li key={p.parameterId}><div><b>{p.label}</b><small>{hintText(p)}</small></div><strong>{valueText(p)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'point', point: p })} aria-label={t('control.editAria', { label: p.label })}><Pencil size={15}/>{t('control.edit')}</button></li>)}
-      {!water && categories['sh-smartMode'] && <li><div><b>{t('control.homeMode')}</b><small>{t('control.homeModeHint')}</small></div><strong>{enumText(mode)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'mode', mode })} aria-label={t('control.editHomeAria')}><Pencil size={15}/>{t('control.edit')}</button></li>}
-      {waterZones.map(z => <li key={z.zoneId}><div><b>{zoneLabel(z.name)}</b><small>{z.commandOnly ? t('control.zoneOnlyCommands') : t('control.zoneNow', { temp: `${number(z.temperature)} °${z.isCelsius ? 'C' : 'F'}` })}</small></div><strong>{enumText(z.mode)}{!z.commandOnly && z.setpointHeat != null ? ` · ${t('control.zoneSetpoint', { temp: number(z.setpointHeat) })}` : ''}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'zone', zone: z })} aria-label={t('control.editZoneAria', { name: z.name })}><Pencil size={15}/>{t('control.edit')}</button></li>)}
-    </ul>
-    {!writable.length && !waterZones.length && <p className="nx-muted">{t('control.noSettings')}</p>}
+    {water ? <>
+      <section className="nx-settings-section nx-settings-primary">
+        <div className="nx-settings-lead"><h3>{t('dhwSettings.primary')}</h3><p>{t('dhwSettings.primaryHint')}</p></div>
+        <ul className="nx-rows">{dhw.primary.map(p => <DhwSettingRow key={p.parameterId} point={p} online={online} setEditing={setEditing}/>)}</ul>
+      </section>
+      {dhw.advanced.length > 0 && <section className="nx-settings-section nx-settings-advanced">
+        <div className="nx-settings-lead"><h3>{t('dhwSettings.advanced')}</h3><p>{t('dhwSettings.advancedHint')}</p></div>
+        <ul className="nx-rows">{dhw.advanced.map(p => <DhwSettingRow key={p.parameterId} point={p} online={online} setEditing={setEditing}/>)}</ul>
+      </section>}
+      {!dhw.primary.length && !dhw.advanced.length && <p className="nx-muted">{t('control.noSettings')}</p>}
+    </> : <>
+      <ul className="nx-rows">
+        {writable.map(p => <li key={p.parameterId}><div><b>{p.label}</b><small>{hintText(p)}</small></div><strong>{valueText(p)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'point', point: p })} aria-label={t('control.editAria', { label: p.label })}><Pencil size={15}/>{t('control.edit')}</button></li>)}
+        {!water && categories['sh-smartMode'] && <li><div><b>{t('control.homeMode')}</b><small>{t('control.homeModeHint')}</small></div><strong>{enumText(mode)}</strong><button type="button" className="nx-edit" disabled={!online} onClick={() => setEditing({ type: 'mode', mode })} aria-label={t('control.editHomeAria')}><Pencil size={15}/>{t('control.edit')}</button></li>}
+      </ul>
+      {!writable.length && <p className="nx-muted">{t('control.noSettings')}</p>}
+    </>}
     {water && errors.zones && <p className="nx-warn"><AlertCircle size={15}/>{t('control.zonesError', { error: errors.zones })}</p>}
 </Pane>;
   const cyclesCard = water ? <DhwCycles ctx={ctx}/> : null;

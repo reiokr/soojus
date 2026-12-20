@@ -531,6 +531,18 @@ export default {
     readingsWater: 'Hot water readings', readingsHeat: 'Heating circuit readings', reported: 'Reported by the device',
     scheduleNote: 'This device does not expose schedules through the public API. Manage the schedule on the device control panel.'
   },
+  dhwSettings: {
+    primary: 'Main settings',
+    primaryHint: 'Everyday domestic hot water settings.',
+    advanced: 'Additional features',
+    advancedHint: 'One-off quick charge and temporary boosted hot water. The boost target and duration work together with the switch and do not change the normal setpoint.',
+    modeHint: 'Automatic mode follows the hot water schedule and hysteresis. Party keeps hot water on for up to 24 h, Holiday pauses heating, Second heat source uses the auxiliary heater, and Off disables hot water heating.',
+    setpointHint: 'Normal target temperature. Heating starts when water drops hysteresis (2 K) below the target and stops at the target.',
+    quickChargeHint: 'One-off quick charge: starts heating immediately and bypasses schedule blocks. Uses the normal target temperature. Switch it off again once the hot water need is covered.',
+    boostHint: 'Temporary boosted hot water: raises the target to the boost setpoint and switches itself off after the chosen duration. The app’s Legionella program controls this automatically.',
+    boostTargetHint: 'Target temperature used only while boosted hot water is on. The normal setpoint stays unchanged.',
+    boostDurationHint: 'How long the boosted setpoint applies. When it expires, boosted hot water switches off automatically. 1800 seconds is 30 minutes.'
+  },
   energy: {
     title: 'Energy and cost', subtitle: 'Heat produced, electricity used, COP and cost for the selected period.',
     summary: 'Summary', chartTitle: 'Daily energy', tableTitle: 'By day',

@@ -947,6 +947,59 @@ button.nx-pill:hover {
     sans-serif;
   text-align: right;
 }
+/* Tarbevee seadistused: igapäevased põhiseaded esile, lisavõimalused eraldi. */
+.nx-settings-section + .nx-settings-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--nx-line);
+}
+.nx-settings-lead {
+  margin: 0 0 12px;
+}
+.nx-settings-lead h3 {
+  margin: 0 0 3px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nx-settings-lead p {
+  margin: 0;
+  max-width: 680px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.nx-settings-primary {
+  padding: 14px 15px 2px;
+  border: 1px solid color-mix(in srgb, var(--nx-water) 45%, var(--nx-line));
+  border-left: 3px solid var(--nx-water);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--nx-water) 5%, var(--surface));
+}
+.nx-settings-primary .nx-rows li:first-child {
+  padding-top: 2px;
+}
+.nx-rows .nx-setting-desc {
+  margin-top: 4px;
+  max-width: 620px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.nx-rows .nx-setting-meta {
+  margin-top: 3px;
+  font-size: 11px;
+  color: color-mix(in srgb, var(--muted) 82%, transparent);
+}
+.nx-settings-panel .nx-rows strong {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .nx-settings-primary {
+    padding: 13px 12px 2px;
+  }
+}
 .nx-edit {
   display: inline-flex;
   align-items: center;

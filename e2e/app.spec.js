@@ -58,20 +58,24 @@ test('write workflow sends scaled user units; partial failure stays visible',asy
   expect(sent).toEqual({'5105':'45.5'});
 });
 
-test('zone dialog uses dedicated zone endpoint',async({page})=>{
-  let sent;
-  await page.route('**/api/devices/*/zones/*',async route=>{
-    if(route.request().method()!=='PATCH')return route.fallback();
-    sent=route.request().postDataJSON();
-    return route.fulfill({status:200,json:{result:{'5105':'modified'}}});
-  });
+test('DHW settings panel highlights primary controls and separates advanced features',async({page})=>{
+  const duplicateNames=['Tarbeveetsooni režiim','Kõrgendatud tarbevee režiim','Tarbeveetootmine'];
   await page.goto('/?page=water');
-  const zone=page.locator('.zone-card').filter({hasText:'Tarbeveetootmine'});
-  await zone.getByRole('button',{name:'Tsooni seadistused'}).click();
-  await page.getByRole('spinbutton').fill('46.5');
-  await page.getByRole('button',{name:'Salvesta muudatus'}).click();
-  await expect(page.getByRole('status')).toContainText('Käsk on myUplinkile saadetud');
-  expect(sent).toEqual({setpointHeat:46.5});
+  const primary=page.locator('.control-grid.is-primary .control-card');
+  await expect(primary).toHaveCount(2);
+  await expect(primary.filter({hasText:'Tarbevee töörežiim'})).toBeVisible();
+  await expect(primary.filter({hasText:'Tarbevee sihttemperatuur'})).toBeVisible();
+  const advanced=page.locator('.control-grid:not(.is-primary) .control-card');
+  await expect(advanced).toHaveCount(4);
+  expect(await advanced.locator('h3').allTextContents()).toEqual(['Boileri kiirlaadimine','Kõrgendatud tarbevesi','Kõrgendatud tarbevee siht','Ekstra sooja vee kestus']);
+  for(const name of duplicateNames) await expect(page.getByText(name,{exact:true})).toHaveCount(0);
+  await page.goto('/?ui=next&page=water');
+  await page.locator('.pane').filter({has:page.locator('.pane-heading b',{hasText:/^Seadistused$/})}).locator('.pane-toggle').click();
+  const section=page.locator('.nx-settings-primary');
+  expect(await section.locator('.nx-rows b').allTextContents()).toEqual(['Tarbevee töörežiim','Tarbevee sihttemperatuur']);
+  const more=page.locator('.nx-settings-advanced');
+  expect(await more.locator('.nx-rows b').allTextContents()).toEqual(['Boileri kiirlaadimine','Kõrgendatud tarbevesi','Kõrgendatud tarbevee siht','Ekstra sooja vee kestus']);
+  for(const name of duplicateNames) await expect(page.locator('.nx-settings-panel').getByText(name,{exact:true})).toHaveCount(0);
 });
 
 test('notifications, measured history and CSV',async({page,request})=>{

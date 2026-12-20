@@ -147,7 +147,7 @@ myUplinki registreerimisel Callback URL: `http://localhost:3210/auth/callback`. 
 - Pärisandmetega ülevaade, kütteskeem, ühenduse ja andmete vanuse näit.
 - Kütteskeemil animatsioon: kütmise ajal liigub ringis vooluhulk ja küttekeha hõõgub, tarbevee kütmisel liigub vesi ja boileris tõusevad mullid, seisu näitab tekst.
 - Kütte temperatuuri nihe, kütte töörežiim ja välisõhupiir.
-- Tarbevee siht, töörežiim, kiirlaadimine, kõrgendatud tarbevesi ja kestus.
+- Tarbevee põhiseaded (töörežiim, sihttemperatuur) esile tõstetult ja eraldi selgitatud lisavõimalused (kiirlaadimine, ajutine kõrgendatud tarbevesi sihi ja kestusega); myUplinki korduslikud tsooniväljad on seadistuste paneelist peidetud.
 - Kõik API parameetrid koos otsingu, kategooriate, muutmisõiguse ja lemmikutega.
 - Tsoonide sihtväärtused ja toetatud töörežiimid.
 - Kodurežiimid nende seadmete jaoks, mis neid toetavad.
